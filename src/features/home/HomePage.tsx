@@ -135,13 +135,14 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 4 Role Quick Portals */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      {/* 5 Role Quick Portals */}
+      <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         {[
           { role: 'PATIENT' as const, label: 'Patient Storefront', route: '/search', Icon: User },
           { role: 'HOSPITAL' as const, label: 'Hospital ER Portal', route: '/hospital', Icon: Building2 },
           { role: 'PHARMACY' as const, label: 'Pharmacy Owner POS', route: '/pharmacy', Icon: Store },
-          { role: 'ADMIN' as const, label: 'System Admin Console', route: '/admin', Icon: ShieldCheck },
+          { role: 'RIDER' as const, label: 'Delivery Rider', route: '/rider', Icon: Truck },
+          { role: 'ADMIN' as const, label: 'System Admin', route: '/admin', Icon: ShieldCheck },
         ].map(({ role, label, route, Icon }) => (
           <button key={role} type="button" onClick={() => { switchRole(role, route); navigate(route); }} className="ml-card-hover rounded-2xl p-4 text-left flex items-center gap-3 cursor-pointer">
             <span className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}><Icon className="w-5 h-5" /></span>

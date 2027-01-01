@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Building2, MessageSquareCode, ShieldCheck, Smartphone, Store, User } from 'lucide-react';
+import { Bike, Building2, MessageSquareCode, ShieldCheck, Smartphone, Store, User } from 'lucide-react';
 import { toast } from 'sonner';
 import type { UserRole } from '../../types/models';
 import { DEMO_USERS } from '../../data/seed';
@@ -17,6 +17,7 @@ const ROLE_OPTIONS: { role: UserRole; label: string; mobile: string; Icon: typeo
   { role: 'PATIENT', label: 'Patient', mobile: '9820011220', Icon: User },
   { role: 'HOSPITAL', label: 'Hospital ER', mobile: '9820022330', Icon: Building2 },
   { role: 'PHARMACY', label: 'Pharmacy', mobile: '9820144120', Icon: Store },
+  { role: 'RIDER', label: 'Rider', mobile: '9820411223', Icon: Bike },
   { role: 'ADMIN', label: 'Admin', mobile: '9820900101', Icon: ShieldCheck },
 ];
 
@@ -102,7 +103,7 @@ export function OtpAuthPanel({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
         {ROLE_OPTIONS.map(({ role: r, label, mobile, Icon }) => {
           const active = role === r;
           return (
@@ -198,7 +199,7 @@ export function OtpAuthPanel({
         </form>
       )}
       <div className="flex justify-center">
-        <Badge tone="neutral">4 Demo Numbers Ready · Zero Backend Needed</Badge>
+        <Badge tone="neutral">5 Demo Numbers Ready · Zero Backend Needed</Badge>
       </div>
     </div>
   );

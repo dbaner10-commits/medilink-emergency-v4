@@ -14,6 +14,7 @@ import DeliveryPage from '../features/delivery/DeliveryPage';
 import LoginPage from '../features/auth/LoginPage';
 import HospitalPortalPage from '../features/hospital/HospitalPortalPage';
 import PharmacyPortalPage from '../features/pharmacy/PharmacyPortalPage';
+import RiderPortalPage from '../features/rider/RiderPortalPage';
 import AdminPortalPage from '../features/admin/AdminPortalPage';
 
 function Protected({ roles, children }: { roles: UserRole[]; children: React.ReactNode }) {
@@ -51,6 +52,9 @@ export default function AppRouter() {
         </Route>
         <Route path="/pharmacy/*" element={<Protected roles={['PHARMACY', 'ADMIN']}><PortalLayout title="Pharmacy Owner Portal" /></Protected>}>
           <Route index element={<PharmacyPortalPage />} />
+        </Route>
+        <Route path="/rider/*" element={<Protected roles={['RIDER', 'ADMIN']}><PortalLayout title="Rider / Courier Portal" /></Protected>}>
+          <Route index element={<RiderPortalPage />} />
         </Route>
         <Route path="/admin/*" element={<Protected roles={['ADMIN']}><PortalLayout title="System Admin Console" /></Protected>}>
           <Route index element={<AdminPortalPage />} />

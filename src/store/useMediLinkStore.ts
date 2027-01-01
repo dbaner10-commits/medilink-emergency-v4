@@ -95,7 +95,8 @@ interface MediLinkState {
     role: UserRole;
   }) => Order | null;
   verifyOrderRx: (orderId: string, actor: string) => void;
-  advanceOrder: (orderId: string, target?: OrderStatus, actor?: string) => Order | null;
+  advanceOrder: (orderId: string, target?: OrderStatus, actor?: string, role?: UserRole) => Order | null;
+  updateColdBoxTemp: (orderId: string, tempC: number) => void;
   confirmOtpDelivery: (orderId: string, otp: string, actor?: string) => boolean;
 
   // Multi-item POS Paybill
@@ -327,10 +328,11 @@ export const useMediLinkStore = create<MediLinkState>()(
           subtotal, discount, gst, deliveryFee, total, paymentMode,
           prescriptionFile, rxStatus: requiresRx ? 'PENDING_VERIFY' : 'NOT_REQUIRED',
           deliveryAddress, deliverySpeed, status: 'ORDER_PLACED', otp,
-          rider: 'Vikram Singh', vehicle: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
+          riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
           etaMin: deliverySpeed === 'EXPRESS' ? store.etaMin + 6 : store.etaMin + 24,
-          coldChainTempC: hasCold ? 4.1 : 23.5, billNo, couponCode, createdAt: nowIso,
+          coldBoxTempC: hasCold ? 4.1 : 23.5, billNo, couponCode, createdAt: nowIso,
           timeline: [{ stage: 'ORDER_PLACED', label: 'Order Placed', note: `Bill #${billNo} generated (${paymentMode})`, timestamp: nowIso }],
+          statusHistory: [{ status: 'ORDER_PLACED', timestamp: nowIso, actor }],
         };
 
         const billItems = orderItems.map((oi) => {
@@ -375,7 +377,7 @@ export const useMediLinkStore = create<MediLinkState>()(
           ],
         })),
 
-      advanceOrder: (orderId, target, actor = 'Pharmacy Desk') => {
+      advanceOrder: (orderId, target, actor = 'Pharmacy Desk', role = 'PHARMACY') => {
         const s = get();
         const o = s.orders.find((x) => x.id === orderId);
         if (!o) return null;
@@ -383,25 +385,32 @@ export const useMediLinkStore = create<MediLinkState>()(
         const nxtIdx = target ? ORDER_STAGES.findIndex((st) => st.key === target) : Math.min(ORDER_STAGES.length - 1, curIdx + 1);
         if (nxtIdx <= curIdx) return o;
         const meta = ORDER_STAGES[nxtIdx];
+        const ts = new Date().toISOString();
         const updated: Order = {
           ...o, status: meta.key, etaMin: Math.max(0, (ORDER_STAGES.length - 1 - nxtIdx) * 3),
-          timeline: [...o.timeline, { stage: meta.key, label: meta.title, note: meta.desc, timestamp: new Date().toISOString() }],
+          timeline: [...o.timeline, { stage: meta.key, label: meta.title, note: meta.desc, timestamp: ts }],
+          statusHistory: [...(o.statusHistory ?? []), { status: meta.key, timestamp: ts, actor }],
         };
         set((prev) => ({
           orders: prev.orders.map((x) => (x.id === orderId ? updated : x)),
           indents: meta.key === 'DELIVERED' ? prev.indents.map((ind) => (ind.linkedOrderId === orderId ? { ...ind, status: 'FULFILLED' } : ind)) : prev.indents,
           auditLogs: [
-            { id: `aud-${Date.now()}`, actor, role: 'PHARMACY', action: `ORDER_${meta.key}`, target: orderId, timestamp: new Date().toISOString() },
+            { id: `aud-${Date.now()}`, actor, role, action: `ORDER_${meta.key}`, target: orderId, timestamp: ts },
             ...prev.auditLogs,
           ],
         }));
         return updated;
       },
 
-      confirmOtpDelivery: (orderId, otp, actor = 'Courier') => {
+      updateColdBoxTemp: (orderId, tempC) =>
+        set((prev) => ({
+          orders: prev.orders.map((x) => (x.id === orderId ? { ...x, coldBoxTempC: Number(tempC.toFixed(1)) } : x)),
+        })),
+
+      confirmOtpDelivery: (orderId, otp, actor = 'Vikram Singh') => {
         const o = get().orders.find((x) => x.id === orderId);
         if (!o || o.otp !== otp.trim()) return false;
-        get().advanceOrder(orderId, 'DELIVERED', actor);
+        get().advanceOrder(orderId, 'DELIVERED', actor, 'RIDER');
         return true;
       },
 
@@ -504,6 +513,6 @@ export const useMediLinkStore = create<MediLinkState>()(
 
       resetDemoData: () => set(seedSnapshot()),
     }),
-    { name: 'medilink-v4-state', storage: createJSONStorage(() => safeStorage) }
+    { name: 'medilink-v4-5role-state', storage: createJSONStorage(() => safeStorage) }
   )
 );

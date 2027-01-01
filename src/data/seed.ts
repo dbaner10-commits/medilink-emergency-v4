@@ -77,6 +77,16 @@ export const DEMO_USERS: User[] = [
     savedPrescriptions: [],
   },
   {
+    id: 'usr-rider',
+    name: 'Vikram Singh',
+    mobile: '+919820411223',
+    role: 'RIDER',
+    orgName: 'MediLink Cold-Chain Fleet',
+    verified: true,
+    addresses: [],
+    savedPrescriptions: [],
+  },
+  {
     id: 'usr-admin',
     name: 'Dr. A. Verma',
     mobile: '+919820900101',
@@ -188,8 +198,8 @@ export const SEED_ORDERS: Order[] = [
     paymentMode: 'UPI', prescriptionFile: 'Dr_Rao_ICU_Rx_2026.pdf', rxStatus: 'VERIFIED',
     deliveryAddress: 'City General Gate 2, 18 Station Road, Parel (400012)',
     deliverySpeed: 'EXPRESS', status: 'OUT_FOR_DELIVERY', otp: '4821',
-    rider: 'Vikram Singh', vehicle: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
-    etaMin: 6, coldChainTempC: 4.2, billNo: 'INV-2027-1042',
+    riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
+    etaMin: 6, coldBoxTempC: 4.2, billNo: 'INV-2027-1042',
     createdAt: new Date(now - 13 * 60000).toISOString(),
     timeline: [
       { stage: 'ORDER_PLACED', label: 'Order Placed', note: 'Schedule H1 Rx uploaded', timestamp: new Date(now - 13 * 60000).toISOString() },
@@ -197,6 +207,13 @@ export const SEED_ORDERS: Order[] = [
       { stage: 'PACKED_COLD_CHAIN', label: 'Packed Cold-Chain', note: 'Tamper seal · 4.2°C box', timestamp: new Date(now - 8 * 60000).toISOString() },
       { stage: 'RIDER_DISPATCHED', label: 'Rider Dispatched', note: 'Vikram Singh departed Gate 2', timestamp: new Date(now - 5 * 60000).toISOString() },
       { stage: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', note: 'Approaching hospital gate', timestamp: new Date(now - 2 * 60000).toISOString() },
+    ],
+    statusHistory: [
+      { status: 'ORDER_PLACED', timestamp: new Date(now - 13 * 60000).toISOString(), actor: 'Rahul Sharma' },
+      { status: 'PHARMACY_ACCEPTED', timestamp: new Date(now - 11 * 60000).toISOString(), actor: 'Dr. S. Nair' },
+      { status: 'PACKED_COLD_CHAIN', timestamp: new Date(now - 8 * 60000).toISOString(), actor: 'Dr. S. Nair' },
+      { status: 'RIDER_DISPATCHED', timestamp: new Date(now - 5 * 60000).toISOString(), actor: 'Dr. S. Nair' },
+      { status: 'OUT_FOR_DELIVERY', timestamp: new Date(now - 2 * 60000).toISOString(), actor: 'Vikram Singh' },
     ],
   },
   {
@@ -206,13 +223,18 @@ export const SEED_ORDERS: Order[] = [
     paymentMode: 'HOSPITAL_CREDIT', prescriptionFile: 'ER_Standing_Indent_2026.pdf', rxStatus: 'PENDING_VERIFY',
     deliveryAddress: 'ICU Ward 3 Pharmacy Desk, City General Hospital (400012)',
     deliverySpeed: 'EXPRESS', status: 'PACKED_COLD_CHAIN', otp: '7390',
-    rider: 'Rohan Desai', vehicle: 'MH-01-EM-5188', riderPhone: '+91 98207 22411',
-    etaMin: 11, coldChainTempC: 3.9, billNo: 'INV-2027-1039',
+    riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
+    etaMin: 11, coldBoxTempC: 3.9, billNo: 'INV-2027-1039',
     createdAt: new Date(now - 7 * 60000).toISOString(),
     timeline: [
       { stage: 'ORDER_PLACED', label: 'Order Placed', note: 'Hospital credit indent', timestamp: new Date(now - 7 * 60000).toISOString() },
       { stage: 'PHARMACY_ACCEPTED', label: 'Pharmacy Accepted', note: 'Allocated 5 ICU ampoules', timestamp: new Date(now - 5 * 60000).toISOString() },
       { stage: 'PACKED_COLD_CHAIN', label: 'Packed Cold-Chain', note: 'Sealed at 3.9°C', timestamp: new Date(now - 2 * 60000).toISOString() },
+    ],
+    statusHistory: [
+      { status: 'ORDER_PLACED', timestamp: new Date(now - 7 * 60000).toISOString(), actor: 'Dr. Ananya Rao' },
+      { status: 'PHARMACY_ACCEPTED', timestamp: new Date(now - 5 * 60000).toISOString(), actor: 'MedPlus Desk' },
+      { status: 'PACKED_COLD_CHAIN', timestamp: new Date(now - 2 * 60000).toISOString(), actor: 'MedPlus Desk' },
     ],
   },
 ];

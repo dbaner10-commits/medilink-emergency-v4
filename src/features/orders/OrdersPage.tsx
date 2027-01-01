@@ -10,7 +10,7 @@ import { Badge, Button, Card } from '../../components/ui';
 export default function OrdersPage() {
   const { holds, orders, medicines, stores, cancelHold, expireHold, convertHold } = useMediLinkStore();
   const { addItem } = useCartStore();
-  const [tab, setTab] = useState<'ORDERS' | 'HOLDS'>('ORDERS');
+  const [tab, setTab] = useState<'ACTIVE' | 'DELIVERED' | 'HOLDS'>('ACTIVE');
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -27,15 +27,25 @@ export default function OrdersPage() {
     return () => window.clearInterval(id);
   }, [expireHold]);
 
+  const activeOrders = orders.filter((o) => o.status !== 'DELIVERED');
+  const deliveredOrders = orders.filter((o) => o.status === 'DELIVERED');
   const activeHolds = holds.filter((h) => h.status === 'ACTIVE');
+  const listOrders = tab === 'DELIVERED' ? deliveredOrders : activeOrders;
 
   return (
     <div className="max-w-5xl mx-auto space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold">Orders &amp; 15-Min Holds</h1>
-        <div className="inline-flex p-1 rounded-xl border text-xs font-bold" style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-default)' }}>
-          <button type="button" onClick={() => setTab('ORDERS')} className="px-3.5 py-1.5 rounded-lg cursor-pointer" style={{ background: tab === 'ORDERS' ? 'var(--bg-surface)' : 'transparent', color: tab === 'ORDERS' ? 'var(--brand)' : 'var(--text-secondary)' }}>Orders ({orders.length})</button>
-          <button type="button" onClick={() => setTab('HOLDS')} className="px-3.5 py-1.5 rounded-lg cursor-pointer" style={{ background: tab === 'HOLDS' ? 'var(--bg-surface)' : 'transparent', color: tab === 'HOLDS' ? 'var(--brand)' : 'var(--text-secondary)' }}>Holds ({activeHolds.length})</button>
+        <h1 className="text-2xl font-extrabold">My Orders &amp; 15-Min Holds</h1>
+        <div className="inline-flex p-1 rounded-xl border text-xs font-bold overflow-x-auto no-scrollbar" style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-default)' }}>
+          {([
+            ['ACTIVE', `Active Orders (${activeOrders.length})`],
+            ['DELIVERED', `Delivered (${deliveredOrders.length})`],
+            ['HOLDS', `15-Min Holds (${activeHolds.length})`],
+          ] as const).map(([k, lbl]) => (
+            <button key={k} type="button" onClick={() => setTab(k)} className="px-3.5 py-1.5 rounded-lg whitespace-nowrap cursor-pointer" style={{ background: tab === k ? 'var(--bg-surface)' : 'transparent', color: tab === k ? 'var(--brand)' : 'var(--text-secondary)' }}>
+              {lbl}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -72,9 +82,13 @@ export default function OrdersPage() {
             );
           })}
         </div>
+      ) : listOrders.length === 0 ? (
+        <Card className="p-8 text-center text-xs" style={{ color: 'var(--text-secondary)' }}>
+          No {tab === 'DELIVERED' ? 'delivered' : 'active'} orders yet.
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {orders.map((o) => {
+          {listOrders.map((o) => {
             const st = stores.find((s) => s.id === o.storeId);
             return (
               <Card key={o.id} hover className="p-4 space-y-2.5">

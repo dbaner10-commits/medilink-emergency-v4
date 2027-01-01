@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Building2, Home, Menu, Search, ShieldCheck, Store, Truck, X } from 'lucide-react';
+import { Bike, Building2, Home, Menu, Search, ShieldCheck, Store, Truck, X } from 'lucide-react';
 import { useAuthStore } from '../../store/useAuthStore';
 import { BrandLogo, HelplineFooter, ResetDemoBtn, ThemeToggle, UserMenu } from '../../components/common';
 import { AuthModal } from '../../features/auth/AuthModal';
@@ -16,6 +16,7 @@ export default function PortalLayout({ title }: { title: string }) {
     { to: '/orders', label: 'Orders & Holds', Icon: Truck, show: true },
     { to: '/hospital', label: 'Hospital ER', Icon: Building2, show: user?.role === 'HOSPITAL' || user?.role === 'ADMIN' },
     { to: '/pharmacy', label: 'Pharmacy Portal', Icon: Store, show: user?.role === 'PHARMACY' || user?.role === 'ADMIN' },
+    { to: '/rider', label: 'Rider Portal', Icon: Bike, show: user?.role === 'RIDER' || user?.role === 'ADMIN' },
     { to: '/admin', label: 'Admin Console', Icon: ShieldCheck, show: user?.role === 'ADMIN' },
   ].filter((l) => l.show);
 

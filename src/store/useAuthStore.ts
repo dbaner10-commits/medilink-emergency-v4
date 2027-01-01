@@ -55,7 +55,7 @@ export const useAuthStore = create<AuthState>()(
       signOut: () => set({ user: null, pendingRedirect: null }),
     }),
     {
-      name: 'medilink-v4-auth',
+      name: 'medilink-v4-5role-auth',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({ user: s.user }),
     }

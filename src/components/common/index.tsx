@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, ChevronDown, LogOut, Moon, PhoneCall, Plus, RotateCcw, ShieldCheck, Store, Sun, User } from 'lucide-react';
+import { Bike, Building2, ChevronDown, LogOut, Moon, PhoneCall, Plus, RotateCcw, ShieldCheck, Store, Sun, User } from 'lucide-react';
 import { toast } from 'sonner';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -11,6 +11,7 @@ export const ROLE_META: Record<UserRole, { label: string; route: string; Icon: t
   PATIENT: { label: 'Patient', route: '/', Icon: User },
   HOSPITAL: { label: 'Hospital ER', route: '/hospital', Icon: Building2 },
   PHARMACY: { label: 'Pharmacy', route: '/pharmacy', Icon: Store },
+  RIDER: { label: 'Rider', route: '/rider', Icon: Bike },
   ADMIN: { label: 'Admin', route: '/admin', Icon: ShieldCheck },
 };
 
@@ -78,7 +79,7 @@ export function UserMenu() {
               <div className="text-xs font-bold">{user.name}</div>
               <div className="text-[11px] font-mono" style={{ color: 'var(--text-secondary)' }}>{user.mobile}</div>
             </div>
-            {(['PATIENT', 'HOSPITAL', 'PHARMACY', 'ADMIN'] as UserRole[]).map((r) => {
+            {(['PATIENT', 'HOSPITAL', 'PHARMACY', 'RIDER', 'ADMIN'] as UserRole[]).map((r) => {
               const m = ROLE_META[r];
               const RIcon = m.Icon;
               return (

@@ -62,7 +62,7 @@ export default function DeliveryPage() {
           <Card className="overflow-hidden no-print">
             <div className="px-4 py-2.5 border-b text-xs font-bold flex justify-between" style={{ borderColor: 'var(--border-default)' }}>
               <span>Live Route Map (Rx → H)</span>
-              <span className="inline-flex items-center gap-1" style={{ color: 'var(--brand)' }}><ThermometerSnowflake className="w-3.5 h-3.5" /> {order.coldChainTempC}°C</span>
+              <span className="inline-flex items-center gap-1" style={{ color: order.coldBoxTempC >= 2 && order.coldBoxTempC <= 8 ? 'var(--brand)' : 'var(--urgent)' }}><ThermometerSnowflake className="w-3.5 h-3.5" /> {order.coldBoxTempC.toFixed(1)}°C</span>
             </div>
             <div className="h-64 w-full">
               <MapContainer center={[(sLat + dLat) / 2, (sLng + dLng) / 2]} zoom={15} className="h-full w-full" scrollWheelZoom={false}>
@@ -82,6 +82,7 @@ export default function DeliveryPage() {
                 const done = i <= curIdx;
                 const last = i === ORDER_STAGES.length - 1;
                 const ev = order.timeline.find((t) => t.stage === st.key);
+                const hist = order.statusHistory?.find((h) => h.status === st.key);
                 return (
                   <li key={st.key} className={`relative flex items-start gap-3 ${last ? '' : 'pb-4'}`}>
                     {!last && <span className="absolute left-[10px] top-5 bottom-0 w-0.5" style={{ background: i < curIdx ? 'var(--ok)' : 'var(--border-default)' }} />}
@@ -89,8 +90,8 @@ export default function DeliveryPage() {
                       {done ? <CheckCircle2 className="w-5 h-5" style={{ color: i === curIdx ? 'var(--brand)' : 'var(--ok)' }} /> : <Circle className="w-5 h-5" style={{ color: 'var(--border-strong)' }} />}
                     </span>
                     <div className="text-xs flex-1">
-                      <div className="flex justify-between font-bold"><span>{st.title}</span>{ev && <span className="font-mono font-normal" style={{ color: 'var(--text-muted)' }}>{new Date(ev.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>}</div>
-                      <div style={{ color: 'var(--text-secondary)' }}>{ev?.note ?? st.desc}</div>
+                      <div className="flex justify-between font-bold"><span>{st.title}</span>{hist && <span className="font-mono font-normal" style={{ color: 'var(--text-muted)' }}>{new Date(hist.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</span>}</div>
+                      <div style={{ color: 'var(--text-secondary)' }}>{ev?.note ?? st.desc}{hist ? ` · by ${hist.actor}` : ''}</div>
                     </div>
                   </li>
                 );
@@ -100,6 +101,17 @@ export default function DeliveryPage() {
         </div>
 
         <div className="lg:col-span-5 space-y-4">
+          <Card className="p-4 flex items-center justify-between gap-2 text-xs no-print">
+            <div>
+              <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>Assigned Cold-Chain Courier</div>
+              <div className="text-sm font-extrabold mt-0.5">{order.riderName}</div>
+              <div className="font-mono" style={{ color: 'var(--text-secondary)' }}>{order.vehicleNo} · {order.riderPhone}</div>
+            </div>
+            <Badge tone={order.coldBoxTempC >= 2 && order.coldBoxTempC <= 8 ? 'brand' : 'urgent'}>
+              <ThermometerSnowflake className="w-3 h-3" /> {order.coldBoxTempC.toFixed(1)}°C
+            </Badge>
+          </Card>
+
           <Card className="p-5 space-y-3 no-print" style={{ background: 'var(--brand-soft)', borderColor: 'var(--brand)' }}>
             <div className="text-xs font-bold uppercase flex items-center gap-1.5" style={{ color: 'var(--brand)' }}><KeyRound className="w-4 h-4" /> Handover OTP</div>
             <div className="flex gap-2">{order.otp.split('').map((d, i) => <span key={i} className="flex-1 h-12 rounded-xl border flex items-center justify-center font-mono text-xl font-extrabold" style={{ background: 'var(--bg-surface)', borderColor: 'var(--brand)', color: 'var(--brand)' }}>{d}</span>)}</div>

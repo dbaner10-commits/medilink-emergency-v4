@@ -1,4 +1,4 @@
-export type UserRole = 'PATIENT' | 'HOSPITAL' | 'PHARMACY' | 'ADMIN';
+export type UserRole = 'PATIENT' | 'HOSPITAL' | 'PHARMACY' | 'RIDER' | 'ADMIN';
 export type DosageForm = 'Injection' | 'Tablet' | 'Inhaler' | 'Syrup' | 'Vial';
 export type MedicineSchedule = 'OTC' | 'Schedule H' | 'Schedule H1';
 export type HoldStatus = 'ACTIVE' | 'CONVERTED' | 'EXPIRED' | 'CANCELLED';
@@ -114,6 +114,12 @@ export interface OrderTimelineEvent {
   timestamp: string;
 }
 
+export interface OrderStatusHistoryItem {
+  status: OrderStatus;
+  timestamp: string;
+  actor: string;
+}
+
 export interface Order {
   id: string;
   userId: string;
@@ -131,14 +137,16 @@ export interface Order {
   deliverySpeed: 'EXPRESS' | 'STANDARD';
   status: OrderStatus;
   otp: string;
-  rider: string;
-  vehicle: string;
+  riderId?: string;
+  riderName: string;
+  vehicleNo: string;
   riderPhone: string;
   etaMin: number;
-  coldChainTempC: number;
+  coldBoxTempC: number;
   billNo: string;
   couponCode?: string;
   timeline: OrderTimelineEvent[];
+  statusHistory: OrderStatusHistoryItem[];
   createdAt: string;
 }
 
