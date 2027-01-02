@@ -1,86 +1,63 @@
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Activity,
   ArrowRight,
   Bike,
   Building2,
-  CheckCircle2,
-  FileScan,
-  KeyRound,
-  Pill,
+  Clock,
+  FileUp,
+  Handshake,
+  Minus,
   Plus,
-  ReceiptText,
   ShieldCheck,
   Store,
   ThermometerSnowflake,
-  Truck,
   User,
 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AVG_DISPATCH_MIN, ORDER_STAGES } from '../../data/seed';
+import { AVG_DISPATCH_MIN, CATEGORIES } from '../../data/seed';
+import { CATEGORY_IMAGES, getMedicineImage, HERO_IMAGE } from '../../utils/media';
 import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { useCartStore } from '../../store/useCartStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { discountPercent, formatINR } from '../../utils/format';
-import { Badge, Button, Card } from '../../components/ui';
-
-const CATEGORY_TINT: Record<string, string> = {
-  'ICU & Critical': 'linear-gradient(135deg, rgba(180,35,24,0.12), rgba(10,79,98,0.06))',
-  Antibiotics: 'linear-gradient(135deg, rgba(10,79,98,0.12), rgba(25,161,181,0.06))',
-  Cardiac: 'linear-gradient(135deg, rgba(166,81,7,0.12), rgba(180,35,24,0.05))',
-  Diabetes: 'linear-gradient(135deg, rgba(14,122,59,0.12), rgba(25,161,181,0.06))',
-  Respiratory: 'linear-gradient(135deg, rgba(25,161,181,0.14), rgba(10,79,98,0.06))',
-  'Cold-Chain': 'linear-gradient(135deg, rgba(14,116,144,0.16), rgba(14,122,59,0.06))',
-  'Fever & OTC': 'linear-gradient(135deg, rgba(14,122,59,0.11), rgba(166,81,7,0.05))',
-};
+import { Badge, Button, Card, SmartImage } from '../../components/ui';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { medicines, stores, orders, sosMode, setSosMode, openRxScanner } = useMediLinkStore();
-  const { addItem } = useCartStore();
+  const { medicines, stores, sosMode, setSosMode, openRxScanner } = useMediLinkStore();
+  const { items: cartItems, addItem, updateQty } = useCartStore();
   const { switchRole } = useAuthStore();
 
-  const activeOrders = orders.filter((o) => o.status !== 'DELIVERED');
-  const featuredOrder = activeOrders[0];
-  const progress = featuredOrder
-    ? Math.round((ORDER_STAGES.find((s) => s.key === featuredOrder.status)?.progress ?? 0.5) * 100)
-    : 0;
+  const featuredMeds = (sosMode ? medicines.filter((m) => m.coldChain && m.icuCritical) : medicines).slice(0, 8);
 
-  const baseFeatured = sosMode
-    ? medicines.filter((m) => m.coldChain && m.icuCritical)
-    : medicines.slice(0, 8);
-  const featuredMeds = baseFeatured.slice(0, 8);
+  const getStoreForMed = (medId: string) =>
+    stores.find((x) => x.isOpen && (x.inventory.find((i) => i.medicineId === medId)?.qty ?? 0) > 0) ?? stores[0];
 
   const addQuick = (medId: string, brand: string) => {
-    const st =
-      stores.find((x) => x.isOpen && (x.inventory.find((i) => i.medicineId === medId)?.qty ?? 0) > 0) ?? stores[0];
+    const st = getStoreForMed(medId);
     addItem({ medicineId: medId, storeId: st.id, qty: 1, isSubstitute: false });
-    toast.success(`Added ${brand} to cart`);
+    toast.success(`Added ${brand}`);
   };
 
   return (
-    <div className="space-y-7">
-      {/* Modern Clinical Bento Hero */}
-      <section
-        className="ml-bento rounded-3xl p-5 sm:p-8 lg:p-9 grid grid-cols-1 lg:grid-cols-12 gap-7 items-center"
-        style={{
-          backgroundImage:
-            'radial-gradient(640px 300px at 88% 12%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 68%), radial-gradient(480px 260px at 10% 90%, color-mix(in srgb, var(--ok) 9%, transparent), transparent 65%)',
-        }}
-      >
-        <div className="lg:col-span-7 space-y-5">
-          <div className="flex flex-wrap gap-2 text-xs font-bold">
+    <div className="space-y-10 ml-animate-in">
+      {/* 1. Hero Split (Clean 12-Col Bento) */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="lg:col-span-6 space-y-6">
+          <div className="flex flex-wrap gap-2">
             <Badge tone="ok">
-              <span className="ml-live-dot" style={{ color: 'var(--ok)' }} /> Parel Corridor GPS Live
+              <span className="ml-live-dot" style={{ color: 'var(--ok)' }} /> Live Parel Network
             </Badge>
-            <Badge tone="warn">AI Salt-Match · 100% Same Composition</Badge>
+            <Badge tone="violet">AI Salt-Match Active</Badge>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold leading-[1.05] tracking-tight">
-            Critical &amp; everyday medicines, verified and delivered in{' '}
-            <span style={{ color: 'var(--brand)' }}>{AVG_DISPATCH_MIN} min</span>.
+          <h1 className="text-4xl sm:text-5xl font-extrabold leading-[1.06] tracking-tight">
+            Emergency medicines, verified &amp; dispatched in{' '}
+            <span className="bg-gradient-to-r from-violet-600 via-indigo-600 to-blue-600 bg-clip-text text-transparent">
+              {AVG_DISPATCH_MIN} min.
+            </span>
           </h1>
-          <p className="text-sm sm:text-[15px] leading-relaxed max-w-xl" style={{ color: 'var(--text-secondary)' }}>
-            MediLink connects patients, Hospital ER desks, Form 20/21 pharmacies, and temperature-monitored couriers on one real-time inventory ledger.
+          <p className="text-base leading-relaxed max-w-lg" style={{ color: 'var(--text-secondary)' }}>
+            Real-time pharmacy stock, exact chemical salt substitutes, and 2–8°C cold-chain couriers for patients &amp; ER desks.
           </p>
           <div className="flex flex-wrap gap-2">
             {['Meronem 1g', 'Augmentin 625 Duo', 'Adrenor 1mg IV', 'Lantus SoloStar', 'Dolo 650'].map((q) => (
@@ -88,239 +65,170 @@ export default function HomePage() {
                 key={q}
                 type="button"
                 onClick={() => navigate(`/search?q=${encodeURIComponent(q)}`)}
-                className="px-3.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-all hover:border-[var(--brand)] hover:-translate-y-0.5"
+                className="px-3.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer transition-all hover:border-[var(--brand)] hover:text-[var(--brand)]"
                 style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
               >
                 {q}
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-2.5 pt-1">
+          <div className="flex flex-wrap gap-3 pt-1">
             <Link to="/search">
               <Button size="lg">
-                Search Live Stock <ArrowRight className="w-4 h-4" />
+                Find Emergency Stock <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
             <Button variant="outline" size="lg" onClick={openRxScanner}>
-              <FileScan className="w-4 h-4" /> Scan Prescription
+              <FileUp className="w-4 h-4" style={{ color: 'var(--brand)' }} /> Upload Prescription
             </Button>
-            <Link to="/register-partner">
-              <Button variant="ghost" size="lg" style={{ color: 'var(--brand)' }}>
-                <Building2 className="w-4 h-4" /> Partner With Us
-              </Button>
-            </Link>
           </div>
         </div>
 
-        {/* Instant-Render Interactive Bento Showcase (Zero External Image Lag) */}
-        <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-          {/* Radar Pulse Dispatch Card */}
-          <div
-            className="col-span-2 rounded-3xl border p-4 sm:p-5 flex items-center justify-between gap-4 overflow-hidden relative"
-            style={{
-              background: 'linear-gradient(135deg, #062F3B 0%, #0A4F62 60%, #0B6B56 100%)',
-              borderColor: 'rgba(255,255,255,0.14)',
-              color: '#FFFFFF',
-            }}
-          >
-            <div className="space-y-1.5 z-10 min-w-0">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-cyan-200">
-                <span className="ml-live-dot" style={{ color: '#22C55E' }} /> Live Corridor Radar
-              </div>
-              <div className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums leading-none">
-                {AVG_DISPATCH_MIN} min
-              </div>
-              <div className="text-xs text-white/80">
-                Avg. Dispatch · {stores.filter((s) => s.isOpen).length} pharmacies online
-              </div>
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">400012 Parel</span>
-                <span className="px-2 py-0.5 rounded-full bg-white/15 text-[10px] font-bold">400014 Dadar</span>
+        <div className="lg:col-span-6">
+          <div className="relative rounded-3xl overflow-hidden border shadow-xl" style={{ borderColor: 'var(--border-default)' }}>
+            <SmartImage src={HERO_IMAGE} alt="Cold-chain emergency medical transport case" aspect="aspect-[16/10]" />
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent pointer-events-none" />
+            <div
+              className="absolute top-4 right-4 rounded-2xl px-4 py-2.5 backdrop-blur-md border shadow-lg flex items-center gap-2.5"
+              style={{ background: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)', borderColor: 'var(--border-default)' }}
+            >
+              <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--orange-bg)', color: 'var(--orange)' }}>
+                <Clock className="w-4 h-4" />
+              </span>
+              <div className="leading-tight">
+                <div className="text-sm font-extrabold tabular-nums">{AVG_DISPATCH_MIN} min</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Avg Dispatch</div>
               </div>
             </div>
-            <svg viewBox="0 0 120 120" className="w-24 h-24 sm:w-28 sm:h-28 shrink-0" aria-hidden="true">
-              <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(25,161,181,0.32)" strokeWidth="1.5" strokeDasharray="4 4" />
-              <circle cx="60" cy="60" r="30" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="1.5" />
-              <circle className="ml-radar-ring" cx="60" cy="60" r="48" fill="none" stroke="#22C55E" strokeWidth="2.5" />
-              <circle cx="60" cy="60" r="10" fill="#19A1B5" stroke="#fff" strokeWidth="2.5" />
-              <text x="60" y="64" textAnchor="middle" fill="#fff" fontSize="9" fontWeight="800">H</text>
-              <circle cx="88" cy="36" r="5" fill="#22C55E" stroke="#fff" strokeWidth="1.5" />
-              <circle cx="34" cy="78" r="5" fill="#F59E0B" stroke="#fff" strokeWidth="1.5" />
-              <circle cx="84" cy="84" r="4" fill="#22C55E" stroke="#fff" strokeWidth="1.5" />
-            </svg>
-          </div>
-
-          {/* Cold-Chain Telemetry Bento */}
-          <div
-            className="rounded-2xl border p-4 space-y-2"
-            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
-          >
-            <div className="flex items-center justify-between">
-              <span
-                className="w-8 h-8 rounded-xl flex items-center justify-center"
-                style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
-              >
+            <div
+              className="absolute bottom-4 left-4 rounded-2xl px-4 py-2.5 backdrop-blur-md border shadow-lg flex items-center gap-2.5"
+              style={{ background: 'color-mix(in srgb, var(--bg-surface) 88%, transparent)', borderColor: 'var(--border-default)' }}
+            >
+              <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0" style={{ background: 'var(--blue-bg)', color: 'var(--blue)' }}>
                 <ThermometerSnowflake className="w-4 h-4" />
               </span>
-              <Badge tone="ok">Safe</Badge>
-            </div>
-            <div className="text-2xl font-extrabold font-display tabular-nums" style={{ color: 'var(--brand)' }}>
-              4.2°C
-            </div>
-            <div className="text-[11px] font-semibold leading-tight" style={{ color: 'var(--text-secondary)' }}>
-              Cold-Chain Box<br />2–8°C Monitored
-            </div>
-          </div>
-
-          {/* Verified Trust Badges Bento */}
-          <div
-            className="rounded-2xl border p-4 space-y-2"
-            style={{ background: 'var(--bg-surface)', borderColor: 'var(--border-default)' }}
-          >
-            <div className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: 'var(--ok)' }}>
-              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Form 20/21
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: 'var(--brand)' }}>
-              <KeyRound className="w-3.5 h-3.5 shrink-0" /> OTP Handover
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-bold" style={{ color: 'var(--warn)' }}>
-              <ReceiptText className="w-3.5 h-3.5 shrink-0" /> POS Auto-Sync
-            </div>
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold pt-0.5" style={{ color: 'var(--text-muted)' }}>
-              <Activity className="w-3.5 h-3.5 shrink-0" /> 100% Live Ledger
+              <div className="leading-tight">
+                <div className="text-sm font-extrabold tabular-nums">2–8°C Verified</div>
+                <div className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Cold-Chain Ready</div>
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Active Delivery Strip */}
-      {featuredOrder && (
-        <Card className="p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <Badge tone="ok">
-                <span className="ml-live-dot" style={{ color: 'var(--ok)' }} /> Active Delivery
-              </Badge>
-              <strong className="font-mono" style={{ color: 'var(--brand)' }}>#{featuredOrder.id}</strong>
-              <span className="tabular-nums" style={{ color: 'var(--text-secondary)' }}>
-                ETA <strong>{featuredOrder.etaMin} min</strong>
-              </span>
-              <Badge tone="brand">
-                <ThermometerSnowflake className="w-3 h-3" /> {featuredOrder.coldBoxTempC.toFixed(1)}°C
-              </Badge>
-            </div>
-            <div className="text-sm font-bold">
-              {featuredOrder.items[0]?.brand}{' '}
-              {featuredOrder.items.length > 1 ? `+${featuredOrder.items.length - 1} more` : ''} · OTP{' '}
-              <span className="font-mono" style={{ color: 'var(--brand)' }}>{featuredOrder.otp}</span>
-            </div>
-            <div className="h-2 rounded-full overflow-hidden max-w-md" style={{ background: 'var(--bg-subtle)' }}>
-              <div className="h-full rounded-full transition-all" style={{ width: `${progress}%`, background: 'var(--ok)' }} />
-            </div>
-          </div>
-          <Link to={`/delivery/${featuredOrder.id}`}>
-            <Button>
-              Track Live <ArrowRight className="w-4 h-4" />
-            </Button>
-          </Link>
-        </Card>
-      )}
-
-      {/* 4 Live KPIs */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {[
-          { label: 'Verified Pharmacies', value: stores.length, Icon: Store, color: 'var(--ok)', bg: 'var(--ok-bg)' },
-          { label: 'Live Medicines', value: medicines.length, Icon: Pill, color: 'var(--brand)', bg: 'var(--brand-soft)' },
-          { label: 'Active Deliveries', value: activeOrders.length, Icon: Truck, color: 'var(--warn)', bg: 'var(--warn-bg)' },
-          { label: 'ICU Critical SKUs', value: medicines.filter((m) => m.icuCritical).length, Icon: ShieldCheck, color: 'var(--urgent)', bg: 'var(--urgent-bg)' },
-        ].map(({ label, value, Icon, color, bg }) => (
-          <Card key={label} className="p-4 sm:p-5 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{label}</div>
-              <div className="text-2xl sm:text-3xl font-extrabold font-display tabular-nums mt-1">{value}</div>
-            </div>
-            <span className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style={{ background: bg, color }}>
-              <Icon className="w-5 h-5" />
-            </span>
-          </Card>
-        ))}
-      </section>
-
-      {/* Featured Medicines with Soft Category Tint Headers */}
-      <section className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* 2. Visual Category Strip */}
+      <section className="space-y-4">
+        <div className="flex items-end justify-between gap-2">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-              {sosMode ? 'SOS / ICU Cold-Chain Critical Stock' : 'Frequently Ordered ICU & Rx Medicines'}
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>
-              {sosMode
-                ? 'Filtered to 24×7 cold-chain emergency injectables.'
-                : 'Live pricing, MRP savings, and exact salt comparison.'}
+            <h2 className="text-xl sm:text-2xl font-extrabold">Shop by Category</h2>
+            <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              Verified hospital &amp; retail stock across 7 essential categories.
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <Link to="/search" className="text-xs font-semibold hover:underline shrink-0" style={{ color: 'var(--brand)' }}>
+            Browse all →
+          </Link>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3.5">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => navigate(`/search?q=${encodeURIComponent(cat)}`)}
+              className="group ml-card-hover rounded-2xl overflow-hidden text-left cursor-pointer flex flex-col"
+            >
+              <SmartImage
+                src={CATEGORY_IMAGES[cat] ?? HERO_IMAGE}
+                alt={cat}
+                aspect="aspect-[4/3]"
+                imgClassName="group-hover:scale-105"
+              />
+              <div className="px-3 py-2.5 text-xs font-bold truncate">{cat}</div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 3. Trending / Essential Medicines Grid (Strict 3-Layer Uniform Cards) */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-extrabold">
+              {sosMode ? 'SOS · Critical Cold-Chain Stock' : 'Essential ICU & Rx Medicines'}
+            </h2>
+            <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+              {sosMode ? 'Filtered to 24×7 cold-chain ICU essentials.' : 'Live pharmacy pricing with exact chemical salt lookup.'}
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
             {sosMode && (
-              <button
-                type="button"
-                onClick={() => setSosMode(false)}
-                className="text-xs font-bold underline cursor-pointer"
-                style={{ color: 'var(--urgent)' }}
-              >
-                Show All
+              <button type="button" onClick={() => setSosMode(false)} className="text-xs font-bold underline cursor-pointer" style={{ color: 'var(--urgent)' }}>
+                Show all
               </button>
             )}
-            <Link to="/search" className="text-xs font-bold hover:underline" style={{ color: 'var(--brand)' }}>
+            <Link to="/search" className="text-xs font-semibold hover:underline" style={{ color: 'var(--brand)' }}>
               View all →
             </Link>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {featuredMeds.map((m) => {
             const off = discountPercent(m.mrp, m.price);
-            const tint = CATEGORY_TINT[m.category] ?? CATEGORY_TINT['Antibiotics'];
+            const inCart = cartItems.find((ci) => ci.medicineId === m.id);
+            const img = getMedicineImage(m.category, m.coldChain);
             return (
-              <Card key={m.id} hover className="overflow-hidden flex flex-col justify-between">
-                <Link to={`/medicine/${m.id}`} className="block">
-                  <div className="px-4 py-3 flex items-center justify-between gap-2" style={{ background: tint }}>
-                    <span className="text-[11px] font-bold truncate" style={{ color: 'var(--text-primary)' }}>
-                      {m.category}
-                    </span>
-                    {off > 0 && <Badge tone="ok">{off}% OFF</Badge>}
-                  </div>
-                  <div className="p-4 pb-3 space-y-1.5">
-                    <div className="flex flex-wrap gap-1.5">
+              <Card key={m.id} hover className="h-full flex flex-col justify-between overflow-hidden">
+                {/* Layer 1: Media + max 2 compact pills */}
+                <Link to={`/medicine/${m.id}`} className="block group">
+                  <div className="relative">
+                    <SmartImage src={img} alt={m.brand} aspect="aspect-[16/10]" imgClassName="group-hover:scale-105" />
+                    <div className="absolute top-2.5 left-2.5 flex gap-1.5">
                       <Badge tone={m.schedule === 'OTC' ? 'ok' : m.schedule === 'Schedule H1' ? 'urgent' : 'warn'}>
-                        {m.schedule}
+                        {m.schedule === 'Schedule H1' ? 'H1 Rx' : m.schedule === 'Schedule H' ? 'Rx' : 'OTC'}
                       </Badge>
-                      {m.coldChain && (
-                        <Badge tone="brand">
-                          <ThermometerSnowflake className="w-3 h-3" /> 2–8°C
-                        </Badge>
-                      )}
+                      {m.coldChain && <Badge tone="blue">2–8°C</Badge>}
                     </div>
-                    <h3 className="text-sm font-extrabold leading-snug pt-0.5">{m.brand}</h3>
-                    <p className="text-[11px] truncate" style={{ color: 'var(--text-secondary)' }}>{m.salt}</p>
-                    <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                      {m.manufacturer} · {m.packSize}
-                    </p>
+                  </div>
+                  {/* Layer 2: Title + Chemical Salt (1 line truncated) */}
+                  <div className="p-5 pb-3 space-y-1">
+                    <h3 className="text-sm font-bold leading-snug line-clamp-1">{m.brand}</h3>
+                    <p className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>{m.salt}</p>
                   </div>
                 </Link>
-                <div
-                  className="px-4 py-3 flex items-center justify-between border-t"
-                  style={{ borderColor: 'var(--border-default)' }}
-                >
-                  <div className="tabular-nums">
-                    <span className="text-sm font-extrabold font-display">{formatINR(m.price)}</span>
-                    {m.mrp > m.price && (
-                      <span className="text-[11px] line-through ml-1.5" style={{ color: 'var(--text-muted)' }}>
-                        {formatINR(m.mrp)}
-                      </span>
+
+                {/* Layer 3: Price + MRP + % OFF + 1 primary button / stepper */}
+                <div className="px-5 pb-5 pt-2 flex items-center justify-between gap-2">
+                  <div className="tabular-nums min-w-0">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="text-base font-extrabold font-display">{formatINR(m.price)}</span>
+                      {m.mrp > m.price && (
+                        <span className="text-[11px] line-through" style={{ color: 'var(--text-muted)' }}>
+                          {formatINR(m.mrp)}
+                        </span>
+                      )}
+                    </div>
+                    {off > 0 && (
+                      <div className="text-[11px] font-semibold" style={{ color: 'var(--ok)' }}>
+                        {off}% OFF
+                      </div>
                     )}
                   </div>
-                  <Button size="sm" onClick={() => addQuick(m.id, m.brand)}>
-                    <Plus className="w-3.5 h-3.5" /> Add
-                  </Button>
+                  {inCart ? (
+                    <div className="inline-flex items-center rounded-xl border h-9 overflow-hidden shrink-0" style={{ borderColor: 'var(--brand)', background: 'var(--brand-soft)' }}>
+                      <button type="button" onClick={() => updateQty(inCart.medicineId, inCart.storeId, inCart.qty - 1)} className="w-8 h-full flex items-center justify-center cursor-pointer" style={{ color: 'var(--brand)' }} aria-label="Decrease quantity">
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="w-6 text-center text-xs font-extrabold tabular-nums" style={{ color: 'var(--brand)' }}>{inCart.qty}</span>
+                      <button type="button" onClick={() => updateQty(inCart.medicineId, inCart.storeId, inCart.qty + 1)} className="w-8 h-full flex items-center justify-center cursor-pointer" style={{ color: 'var(--brand)' }} aria-label="Increase quantity">
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <Button size="sm" onClick={() => addQuick(m.id, m.brand)} className="shrink-0">
+                      <Plus className="w-3.5 h-3.5" /> Add
+                    </Button>
+                  )}
                 </div>
               </Card>
             );
@@ -328,39 +236,54 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 5 Role Quick Portals */}
-      <section className="space-y-3">
-        <h2 className="text-lg font-extrabold tracking-tight">5-Role Connected Workspaces</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {[
-            { role: 'PATIENT' as const, label: 'Patient Storefront', route: '/search', Icon: User },
-            { role: 'HOSPITAL' as const, label: 'Hospital ER Portal', route: '/hospital', Icon: Building2 },
-            { role: 'PHARMACY' as const, label: 'Pharmacy Owner POS', route: '/pharmacy', Icon: Store },
-            { role: 'RIDER' as const, label: 'Delivery Rider', route: '/rider', Icon: Bike },
-            { role: 'ADMIN' as const, label: 'System Admin', route: '/admin', Icon: ShieldCheck },
-          ].map(({ role, label, route, Icon }) => (
-            <button
-              key={role}
-              type="button"
-              onClick={() => {
-                switchRole(role, route);
-                navigate(route);
-              }}
-              className="ml-card-hover rounded-2xl p-4 text-left flex items-center gap-3 cursor-pointer"
-            >
-              <span
-                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
+      {/* 4. Partner & Workspace Strip (Sleek 2-Card Bottom Banner) */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <Card className="p-6 sm:p-7 flex flex-col justify-between gap-5">
+          <div className="space-y-2.5">
+            <Badge tone="ok"><Handshake className="w-3.5 h-3.5" /> Partner Onboarding</Badge>
+            <h2 className="text-xl font-extrabold">Partner With Us</h2>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Connect your Form 20/21 Pharmacy or Hospital / Clinic ER desk. Once verified by Admin, your live stock and credit ledger activate automatically.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <Link to="/register-partner">
+              <Button>Register Pharmacy / Hospital <ArrowRight className="w-4 h-4" /></Button>
+            </Link>
+            <Link to="/register-partner?tab=track">
+              <Button variant="outline">Track Application</Button>
+            </Link>
+          </div>
+        </Card>
+
+        <Card className="p-6 sm:p-7 flex flex-col justify-between gap-5">
+          <div className="space-y-2.5">
+            <Badge tone="violet">Demo Switcher</Badge>
+            <h2 className="text-xl font-extrabold">Explore Role Portals</h2>
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+              Jump straight into any dedicated 240px sidebar workspace to test POS billing, ER indents, rider OTP handovers, or admin approvals.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { role: 'PATIENT' as const, label: 'Patient', route: '/search', Icon: User },
+              { role: 'HOSPITAL' as const, label: 'Hospital ER', route: '/hospital', Icon: Building2 },
+              { role: 'PHARMACY' as const, label: 'Pharmacy', route: '/pharmacy', Icon: Store },
+              { role: 'RIDER' as const, label: 'Rider', route: '/rider', Icon: Bike },
+              { role: 'ADMIN' as const, label: 'Admin', route: '/admin', Icon: ShieldCheck },
+            ].map(({ role, label, route, Icon }) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => { switchRole(role, route); navigate(route); }}
+                className="px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors hover:border-[var(--brand)] hover:text-[var(--brand)]"
+                style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-default)' }}
               >
-                <Icon className="w-5 h-5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-xs font-extrabold truncate">{label}</div>
-                <div className="text-[11px] font-semibold" style={{ color: 'var(--brand)' }}>Open workspace →</div>
-              </div>
-            </button>
-          ))}
-        </div>
+                <Icon className="w-3.5 h-3.5" /> {label}
+              </button>
+            ))}
+          </div>
+        </Card>
       </section>
     </div>
   );

@@ -62,6 +62,7 @@ export default function RegisterPartnerPage() {
 
   const { applications, submitPartnerApplication } = useMediLinkStore();
   const [mode, setMode] = useState<'REGISTER' | 'TRACK'>(initialTab);
+  const [wizardStep, setWizardStep] = useState<1 | 2 | 3>(1);
   const [entityType, setEntityType] = useState<'PHARMACY' | 'HOSPITAL'>(initialType);
   const [docFileName, setDocFileName] = useState('');
   const [docPreviewUrl, setDocPreviewUrl] = useState<string | undefined>(undefined);
@@ -118,6 +119,7 @@ export default function RegisterPartnerPage() {
     });
     setSubmittedApp(app);
     setTrackQuery(app.id);
+    setWizardStep(3);
     setDocFileName('');
     setDocPreviewUrl(undefined);
     pForm.reset();
@@ -144,6 +146,7 @@ export default function RegisterPartnerPage() {
     });
     setSubmittedApp(app);
     setTrackQuery(app.id);
+    setWizardStep(3);
     setDocFileName('');
     setDocPreviewUrl(undefined);
     hForm.reset();
@@ -168,7 +171,7 @@ export default function RegisterPartnerPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-5xl mx-auto space-y-6 ml-animate-in">
       {/* Header Banner */}
       <section className="ml-login-mesh rounded-3xl p-6 sm:p-8 text-white flex flex-col md:flex-row md:items-center justify-between gap-5">
         <div className="space-y-2 max-w-2xl">
@@ -176,25 +179,25 @@ export default function RegisterPartnerPage() {
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" /> MediLink Partner Onboarding
           </span>
           <h1 className="text-2xl sm:text-4xl font-extrabold font-display tracking-tight">
-            Connect your Pharmacy or Hospital ER in minutes.
+            Connect your Pharmacy or Hospital ER.
           </h1>
           <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-            Submit your Form 20/21 Drug License or Clinical Establishment / NABH credentials. Once approved by Admin, your live storefront, corridor anchor, and OTP login activate immediately.
+            Submit your Form 20/21 Drug License or Clinical Est. / NABH credentials in 3 guided steps.
           </p>
         </div>
         <div className="inline-flex p-1 rounded-2xl bg-black/25 border border-white/15 shrink-0 self-start md:self-center">
           {[
-            ['REGISTER', 'Register Partner'],
+            ['REGISTER', 'Onboarding Wizard'],
             ['TRACK', `Track Status (${applications.length})`],
           ].map(([k, lbl]) => (
             <button
               key={k}
               type="button"
-              onClick={() => { setMode(k as 'REGISTER' | 'TRACK'); setSubmittedApp(null); }}
+              onClick={() => { setMode(k as 'REGISTER' | 'TRACK'); if (k === 'REGISTER') setWizardStep(submittedApp ? 3 : 1); }}
               className="px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all"
               style={{
                 background: mode === k ? '#FFFFFF' : 'transparent',
-                color: mode === k ? '#0A4F62' : 'rgba(255,255,255,0.85)',
+                color: mode === k ? '#4F46E5' : 'rgba(255,255,255,0.85)',
               }}
             >
               {lbl}
@@ -203,7 +206,40 @@ export default function RegisterPartnerPage() {
         </div>
       </section>
 
-      {mode === 'REGISTER' && submittedApp && (
+      {mode === 'REGISTER' && (
+        <div className="flex items-center justify-between gap-2 max-w-3xl mx-auto">
+          {[
+            [1, 'Select Type'],
+            [2, 'Organization & License'],
+            [3, 'Submitted & Status'],
+          ].map(([num, label], idx) => {
+            const done = wizardStep > (num as number);
+            const active = wizardStep === num;
+            return (
+              <div key={num as number} className="flex items-center flex-1 last:flex-none gap-2">
+                <span
+                  className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold shrink-0 ${active ? 'ml-cta-gradient' : ''}`}
+                  style={
+                    active
+                      ? undefined
+                      : done
+                        ? { background: 'var(--ok)', color: '#fff' }
+                        : { background: 'var(--bg-subtle)', color: 'var(--text-muted)', border: '1px solid var(--border-default)' }
+                  }
+                >
+                  {done ? <CheckCircle2 className="w-4 h-4" /> : num}
+                </span>
+                <span className="text-xs font-bold hidden sm:inline" style={{ color: active || done ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                  {label}
+                </span>
+                {idx < 2 && <div className="flex-1 h-0.5 rounded-full mx-1" style={{ background: done ? 'var(--ok)' : 'var(--border-default)' }} />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {mode === 'REGISTER' && wizardStep === 3 && submittedApp && (
         <Card className="p-6 sm:p-8 text-center space-y-4">
           <span
             className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center"
@@ -230,19 +266,22 @@ export default function RegisterPartnerPage() {
             </button>
           </div>
           <div className="flex flex-wrap justify-center gap-2.5 pt-2">
-            <Button onClick={() => { setMode('TRACK'); setSubmittedApp(null); }}>
+            <Button onClick={() => setMode('TRACK')}>
               Track Application Status
             </Button>
-            <Button variant="outline" onClick={() => setSubmittedApp(null)}>
+            <Button variant="outline" onClick={() => { setSubmittedApp(null); setWizardStep(1); }}>
               Submit Another Partner
             </Button>
           </div>
         </Card>
       )}
 
-      {mode === 'REGISTER' && !submittedApp && (
-        <div className="space-y-5">
-          {/* Type Selector Cards */}
+      {mode === 'REGISTER' && wizardStep === 1 && (
+        <Card className="p-6 sm:p-7 space-y-5">
+          <div>
+            <h2 className="text-lg font-extrabold">Step 1 · Choose Partner Type</h2>
+            <p className="text-xs mt-0.5" style={{ color: 'var(--text-secondary)' }}>Select whether you are onboarding a licensed pharmacy or a hospital / clinic ER desk.</p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[
               {
@@ -268,12 +307,12 @@ export default function RegisterPartnerPage() {
                   style={{
                     borderColor: active ? 'var(--brand)' : 'var(--border-default)',
                     background: active ? 'var(--brand-soft)' : 'var(--bg-surface)',
-                    boxShadow: active ? '0 0 0 2px color-mix(in srgb, var(--brand) 24%, transparent)' : undefined,
+                    boxShadow: active ? '0 0 0 2px color-mix(in srgb, var(--brand) 22%, transparent)' : undefined,
                   }}
                 >
                   <span
                     className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
-                    style={{ background: active ? 'var(--brand)' : 'var(--bg-subtle)', color: active ? 'var(--brand-fg)' : 'var(--brand)' }}
+                    style={{ background: active ? 'var(--brand)' : 'var(--bg-subtle)', color: active ? '#fff' : 'var(--brand)' }}
                   >
                     <Icon className="w-5 h-5" />
                   </span>
@@ -287,6 +326,22 @@ export default function RegisterPartnerPage() {
                 </button>
               );
             })}
+          </div>
+          <div className="flex justify-end">
+            <Button size="lg" onClick={() => setWizardStep(2)}>
+              Continue as {entityType === 'HOSPITAL' ? 'Hospital' : 'Pharmacy'} →
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {mode === 'REGISTER' && wizardStep === 2 && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Button variant="outline" size="sm" onClick={() => setWizardStep(1)}>← Change Partner Type</Button>
+            <Badge tone={entityType === 'HOSPITAL' ? 'blue' : 'brand'}>
+              Step 2 · {entityType === 'HOSPITAL' ? 'Hospital / Clinic Form' : 'Pharmacy Form'}
+            </Badge>
           </div>
 
           <Card className="p-5 sm:p-7">

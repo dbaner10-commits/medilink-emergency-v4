@@ -23,7 +23,7 @@ export default function LoginPage() {
         <div className="md:col-span-5 ml-login-mesh p-7 sm:p-8 flex flex-col justify-between gap-6 text-white relative overflow-hidden">
           <div className="space-y-3 relative z-10">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold tracking-wide">
-              <ThermometerSnowflake className="w-3.5 h-3.5 text-cyan-200" /> MediLink Emergency v4.1
+              <ThermometerSnowflake className="w-3.5 h-3.5 text-indigo-200" /> MediLink Emergency v5.0
             </span>
             <h1 className="text-2xl sm:text-3xl font-extrabold font-display leading-tight">
               One verified network for every emergency role.

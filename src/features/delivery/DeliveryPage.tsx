@@ -122,10 +122,10 @@ export default function DeliveryPage() {
                   url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   eventHandlers={{ load: () => setMapReady(true) }}
                 />
-                <Polyline positions={[[sLat, sLng], [dLat, dLng]]} pathOptions={{ color: '#0A4F62', weight: 4, dashArray: '8 6' }} />
-                <Marker position={[sLat, sLng]} icon={pin('Rx', '#0A4F62')} />
-                <Marker position={[dLat, dLng]} icon={pin('H', '#0E7A3B')} />
-                <Marker position={[rLat, rLng]} icon={pin('Go', '#A65107')} />
+                <Polyline positions={[[sLat, sLng], [dLat, dLng]]} pathOptions={{ color: '#4F46E5', weight: 4, dashArray: '8 6' }} />
+                <Marker position={[sLat, sLng]} icon={pin('Rx', '#4F46E5')} />
+                <Marker position={[dLat, dLng]} icon={pin('H', '#059669')} />
+                <Marker position={[rLat, rLng]} icon={pin('Go', '#EA580C')} />
               </MapContainer>
             </div>
           </Card>
