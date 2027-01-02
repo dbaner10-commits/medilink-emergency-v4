@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bike, Building2, CheckCircle2, ShieldCheck, Store, ThermometerSnowflake, User } from 'lucide-react';
 import type { UserRole } from '../../types/models';
 import { AVG_DISPATCH_MIN } from '../../data/seed';
@@ -10,9 +10,10 @@ import { OtpAuthPanel } from './AuthModal';
 export default function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { stores, medicines } = useMediLinkStore();
+  const { stores, hospitals, medicines } = useMediLinkStore();
   const rawRole = (params.get('role') || 'PATIENT').toUpperCase() as UserRole;
   const initialRole: UserRole = rawRole in ROLE_META ? rawRole : 'PATIENT';
+  const initialMobile = params.get('mobile') || undefined;
   const redirect = params.get('redirect') || '';
 
   return (
@@ -35,9 +36,9 @@ export default function LoginPage() {
           <div className="grid grid-cols-2 gap-2.5 relative z-10">
             {[
               { label: 'Verified Stores', val: stores.length },
+              { label: 'Verified Hospitals', val: hospitals.length },
               { label: 'Live Medicines', val: medicines.length },
               { label: 'Avg. Dispatch', val: `${AVG_DISPATCH_MIN} min` },
-              { label: 'Cold-Chain SLA', val: '100%' },
             ].map((s) => (
               <div key={s.label} className="rounded-2xl bg-white/12 border border-white/15 p-3 backdrop-blur-sm">
                 <div className="text-lg font-extrabold font-display tabular-nums leading-none">{s.val}</div>
@@ -67,15 +68,24 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
-          <h2 className="text-xl font-extrabold mb-1">Sign In with Mobile + OTP</h2>
-          <p className="text-xs mb-5" style={{ color: 'var(--text-secondary)' }}>
-            Select your role and tap Send OTP (simulated SMS works 100% offline).
-          </p>
+        <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center space-y-4">
+          <div>
+            <h2 className="text-xl font-extrabold mb-1">Sign In with Mobile + OTP</h2>
+            <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>
+              Select your role and tap Send OTP (simulated SMS works 100% offline).
+            </p>
+          </div>
           <OtpAuthPanel
             initialRole={initialRole}
+            initialMobile={initialMobile}
             onSuccess={(role) => navigate(redirect || ROLE_META[role].route, { replace: true })}
           />
+          <div className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs" style={{ borderColor: 'var(--border-default)' }}>
+            <span style={{ color: 'var(--text-secondary)' }}>New Pharmacy or Hospital ER?</span>
+            <Link to="/register-partner" className="font-bold hover:underline" style={{ color: 'var(--brand)' }}>
+              Partner With Us →
+            </Link>
+          </div>
         </div>
       </Card>
     </div>

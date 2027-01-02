@@ -2,10 +2,11 @@ import type {
   AppNotification,
   AuditLog,
   CorridorPincode,
-  LicenseApp,
+  HospitalOrg,
   Medicine,
   Order,
   OrderStatus,
+  PartnerApplication,
   Paybill,
   PharmacyStore,
   StockHold,
@@ -35,10 +36,52 @@ export const CATEGORIES = [
   'Fever & OTC',
 ] as const;
 
-export const CORRIDORS: CorridorPincode[] = [
-  { pincode: '400012', label: '400012 · City General ER', hospitalName: 'City General Hospital', lat: 19.0068, lng: 72.8415 },
-  { pincode: '400014', label: '400014 · Apex Trauma', hospitalName: 'Apex Trauma Center', lat: 19.0165, lng: 72.8442 },
+export const SEED_HOSPITALS: HospitalOrg[] = [
+  {
+    id: 'hosp-city-general',
+    name: 'City General Hospital',
+    regNo: 'MH-CEA-400012-104',
+    type: 'Multispecialty',
+    pincode: '400012',
+    address: 'Dr. Ernest Borges Rd, Parel, Mumbai',
+    lat: 19.0068,
+    lng: 72.8415,
+    icuBeds: 48,
+    erPhone: '+91 22 2410 7000',
+    medicalDirector: 'Dr. Ananya Rao',
+    adminMobile: '+919820022330',
+    creditLimit: 300000,
+    creditUsed: 42500,
+    is24x7: true,
+    verified: true,
+  },
+  {
+    id: 'hosp-apex-trauma',
+    name: 'Apex Trauma Center',
+    regNo: 'NABH-H-2026-0812',
+    type: 'Trauma Center',
+    pincode: '400014',
+    address: 'Tilak Bridge Road, Dadar East, Mumbai',
+    lat: 19.0165,
+    lng: 72.8442,
+    icuBeds: 32,
+    erPhone: '+91 22 2418 9900',
+    medicalDirector: 'Dr. Vivek Deshmukh',
+    adminMobile: '+919820055440',
+    creditLimit: 250000,
+    creditUsed: 18400,
+    is24x7: true,
+    verified: true,
+  },
 ];
+
+export const CORRIDORS: CorridorPincode[] = SEED_HOSPITALS.map((h) => ({
+  pincode: h.pincode,
+  label: `${h.pincode} · ${h.name}`,
+  hospitalName: h.name,
+  lat: h.lat,
+  lng: h.lng,
+}));
 
 export const DEMO_USERS: User[] = [
   {
@@ -59,7 +102,8 @@ export const DEMO_USERS: User[] = [
     name: 'Dr. Ananya Rao',
     mobile: '+919820022330',
     role: 'HOSPITAL',
-    orgName: 'City General Hospital ER',
+    orgName: 'City General Hospital',
+    hospitalId: 'hosp-city-general',
     verified: true,
     addresses: [
       { id: 'addr-h1', label: 'ICU Ward 3 Pharmacy Desk', line: 'City General Hospital, Block A, Parel', pincode: '400012', lat: 19.0068, lng: 72.8415 },
@@ -285,31 +329,50 @@ export const SEED_INDENTS: WardIndent[] = [
   },
 ];
 
-export const SEED_LICENSES: LicenseApp[] = [
+export const SEED_APPLICATIONS: PartnerApplication[] = [
   {
-    id: 'lic-1', pharmacyName: 'LifeLine 24×7 Medicos', licenseNo: 'DL-99301',
-    form20No: 'MH-F20-99301', form21No: 'MH-F21-99301', ownerName: 'Rajesh Kumar',
-    mobile: '+919876543210', address: 'Jerbai Wadia Rd, Parel, Mumbai', pincode: '400012',
-    lat: 19.0092, lng: 72.8394, status: 'PENDING', submittedAt: new Date(now - 4 * 3600000).toISOString(),
+    id: 'APP-2027-4101',
+    entityType: 'PHARMACY',
+    orgName: 'LifeLine 24×7 Medicos',
+    ownerOrDirectorName: 'Rajesh Kumar',
+    mobile: '+919876543210',
+    email: 'ops@lifelinemedicos.in',
+    pincode: '400012',
+    address: 'Jerbai Wadia Rd, Parel, Mumbai',
+    is24x7: true,
+    docFileName: 'LifeLine_Form20_21_License.pdf',
+    status: 'PENDING',
+    submittedAt: new Date(now - 4 * 3600000).toISOString(),
+    drugLicenseNo: 'DL-99301',
+    form20No: 'MH-F20-99301',
+    form21No: 'MH-F21-99301',
+    gstin: '27AABCL9930A1Z5',
+    coldChainAvailable: true,
   },
   {
-    id: 'lic-2', pharmacyName: 'Sunrise Care Chemists', licenseNo: 'DL-98114',
-    form20No: 'MH-F20-98114', form21No: 'MH-F21-98114', ownerName: 'Meera Joshi',
-    mobile: '+919821150420', address: 'Naigaon Cross Rd, Dadar East, Mumbai', pincode: '400014',
-    lat: 19.0151, lng: 72.8418, status: 'PENDING', submittedAt: new Date(now - 9 * 3600000).toISOString(),
-  },
-  {
-    id: 'lic-3', pharmacyName: 'HealthyWay Wellness', licenseNo: 'DL-77290',
-    form20No: 'MH-F20-77290', form21No: 'MH-F21-77290', ownerName: 'Suresh Patel',
-    mobile: '+919820631290', address: '21 Gokhale Road, Dadar West, Mumbai', pincode: '400014',
-    lat: 19.0174, lng: 72.8458, status: 'APPROVED', reviewNote: 'FDA Maharashtra verified.',
-    submittedAt: new Date(now - 48 * 3600000).toISOString(),
+    id: 'APP-2027-4102',
+    entityType: 'HOSPITAL',
+    orgName: 'Sahyadri Critical Care Clinic',
+    ownerOrDirectorName: 'Dr. Rohan Kulkarni',
+    mobile: '+919820778899',
+    email: 'er@sahyadricritical.in',
+    pincode: '400014',
+    address: 'Naigaon Cross Rd, Dadar East, Mumbai',
+    is24x7: true,
+    docFileName: 'Sahyadri_NABH_Certificate.pdf',
+    status: 'PENDING',
+    submittedAt: new Date(now - 2 * 3600000).toISOString(),
+    clinicalRegNo: 'MH-CEA-400014-778',
+    nabhAccredited: true,
+    hospitalType: 'Trauma Center',
+    icuBeds: 22,
+    requestedCreditLimit: 200000,
   },
 ];
 
 export const SEED_AUDIT: AuditLog[] = [
   { id: 'aud-1', actor: 'Dr. S. Nair', role: 'PHARMACY', action: 'VERIFIED_RX', target: 'ORD-2027-8801', timestamp: new Date(now - 11 * 60000).toISOString() },
-  { id: 'aud-2', actor: 'Dr. A. Verma', role: 'ADMIN', action: 'APPROVED_LICENSE', target: 'HealthyWay Wellness (DL-77290)', timestamp: new Date(now - 24 * 3600000).toISOString() },
+  { id: 'aud-2', actor: 'Dr. A. Verma', role: 'ADMIN', action: 'APPROVED_HOSPITAL', target: 'Apex Trauma Center (NABH-H-2026-0812)', timestamp: new Date(now - 24 * 3600000).toISOString() },
 ];
 
 export const SEED_NOTIFICATIONS: AppNotification[] = [

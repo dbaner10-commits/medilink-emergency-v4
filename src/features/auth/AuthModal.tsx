@@ -23,24 +23,29 @@ const ROLE_OPTIONS: { role: UserRole; label: string; mobile: string; Icon: typeo
 
 export function OtpAuthPanel({
   initialRole = 'PATIENT',
+  initialMobile,
   onSuccess,
 }: {
   initialRole?: UserRole;
+  initialMobile?: string;
   onSuccess?: (role: UserRole) => void;
 }) {
-  const { signInWithOtp } = useAuthStore();
+  const { signInWithOtp, findUserByMobile, registeredUsers } = useAuthStore();
   const [role, setRole] = useState<UserRole>(initialRole);
   const [step, setStep] = useState<'MOBILE' | 'OTP'>('MOBILE');
   const [generatedOtp, setGeneratedOtp] = useState('');
-  const [mobileNum, setMobileNum] = useState(DEMO_USERS.find((u) => u.role === initialRole)?.mobile.slice(-10) ?? '9820011220');
+  const defaultMobile = initialMobile?.replace(/\D/g, '').slice(-10) || DEMO_USERS.find((u) => u.role === initialRole)?.mobile.slice(-10) || '9820011220';
+  const [mobileNum, setMobileNum] = useState(defaultMobile);
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [timer, setTimer] = useState(30);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const { register, handleSubmit, setValue, formState: { errors } } = useForm<{ mobile: string }>({
+  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<{ mobile: string }>({
     resolver: zodResolver(phoneSchema),
     defaultValues: { mobile: mobileNum },
   });
+  const watchedMobile = watch('mobile');
+  const matchedPartner = watchedMobile?.length === 10 ? findUserByMobile(watchedMobile) : undefined;
 
   useEffect(() => {
     if (step !== 'OTP' || timer <= 0) return;
@@ -142,10 +147,33 @@ export function OtpAuthPanel({
               />
             </div>
             {errors.mobile && <p className="text-[11px] font-semibold mt-1" style={{ color: 'var(--urgent)' }}>{errors.mobile.message}</p>}
+            {matchedPartner && (
+              <p className="text-[11px] font-bold mt-1.5" style={{ color: 'var(--ok)' }}>
+                Recognized: {matchedPartner.orgName} ({matchedPartner.role})
+              </p>
+            )}
           </div>
           <Button type="submit" size="lg" className="w-full">
             <Smartphone className="w-4 h-4" /> Send 6-Digit OTP
           </Button>
+          {registeredUsers.length > 0 && (
+            <div className="rounded-xl p-2.5 border text-[11px] space-y-1" style={{ background: 'var(--ok-bg)', borderColor: 'var(--ok-border)' }}>
+              <div className="font-bold" style={{ color: 'var(--ok)' }}>Approved Partner Logins:</div>
+              <div className="flex flex-wrap gap-1.5">
+                {registeredUsers.map((pu) => (
+                  <button
+                    key={pu.id}
+                    type="button"
+                    onClick={() => handleRolePick(pu.role, pu.mobile.slice(-10))}
+                    className="px-2 py-0.5 rounded-full border font-mono font-bold cursor-pointer bg-white/80"
+                    style={{ borderColor: 'var(--ok-border)', color: 'var(--ok)' }}
+                  >
+                    {pu.orgName} ({pu.mobile.slice(-10)})
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <p className="text-[11px] text-center" style={{ color: 'var(--text-muted)' }}>
             Offline demo mode: OTP appears instantly in a simulated SMS banner.
           </p>

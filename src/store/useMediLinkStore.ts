@@ -5,12 +5,13 @@ import type {
   AuditLog,
   CartItem,
   DosageForm,
+  HospitalOrg,
   IndentUrgency,
-  LicenseApp,
   Medicine,
   MedicineSchedule,
   Order,
   OrderStatus,
+  PartnerApplication,
   Paybill,
   PaymentMode,
   PharmacyStore,
@@ -20,12 +21,12 @@ import type {
   WardIndentItem,
 } from '../types/models';
 import {
-  CORRIDORS,
   ORDER_STAGES,
+  SEED_APPLICATIONS,
   SEED_AUDIT,
   SEED_HOLDS,
+  SEED_HOSPITALS,
   SEED_INDENTS,
-  SEED_LICENSES,
   SEED_MEDICINES,
   SEED_NOTIFICATIONS,
   SEED_ORDERS,
@@ -33,6 +34,8 @@ import {
   SEED_STORES,
 } from '../data/seed';
 import { safeStorage } from './safeStorage';
+import { normalizeIndianMobile, useAuthStore } from './useAuthStore';
+import { estimateEtaMin, haversineMeters } from '../utils/format';
 
 export interface AddMedicineInput {
   brand: string;
@@ -55,14 +58,18 @@ export interface AddMedicineInput {
   actor: string;
 }
 
+export type SubmitPartnerInput = Omit<PartnerApplication, 'id' | 'status' | 'submittedAt' | 'reviewedAt' | 'reviewNote'>;
+
 interface MediLinkState {
   medicines: Medicine[];
   stores: PharmacyStore[];
+  hospitals: HospitalOrg[];
+  selectedHospitalId: string;
   holds: StockHold[];
   orders: Order[];
   paybills: Paybill[];
   indents: WardIndent[];
-  licenses: LicenseApp[];
+  applications: PartnerApplication[];
   auditLogs: AuditLog[];
   notifications: AppNotification[];
   sosMode: boolean;
@@ -72,6 +79,7 @@ interface MediLinkState {
   creditLimit: number;
 
   setPincode: (pin: string) => void;
+  setSelectedHospitalId: (hospitalId: string) => void;
   toggleSosMode: () => void;
   setSosMode: (on: boolean) => void;
   openRxScanner: () => void;
@@ -126,9 +134,17 @@ interface MediLinkState {
     urgency: IndentUrgency;
     items: WardIndentItem[];
     userId: string;
+    hospitalId?: string;
   }) => WardIndent;
 
-  reviewLicense: (id: string, decision: 'APPROVED' | 'REJECTED', note: string, actor: string) => void;
+  submitPartnerApplication: (input: SubmitPartnerInput) => PartnerApplication;
+  reviewPartnerApplication: (
+    id: string,
+    decision: 'APPROVED' | 'REJECTED',
+    note: string,
+    actor: string,
+    creditLimitOverride?: number
+  ) => { application: PartnerApplication; createdStore?: PharmacyStore; createdHospital?: HospitalOrg } | null;
 
   resetDemoData: () => void;
 }
@@ -136,16 +152,18 @@ interface MediLinkState {
 const seedSnapshot = () => ({
   medicines: JSON.parse(JSON.stringify(SEED_MEDICINES)) as Medicine[],
   stores: JSON.parse(JSON.stringify(SEED_STORES)) as PharmacyStore[],
+  hospitals: JSON.parse(JSON.stringify(SEED_HOSPITALS)) as HospitalOrg[],
+  selectedHospitalId: SEED_HOSPITALS[0].id,
   holds: JSON.parse(JSON.stringify(SEED_HOLDS)) as StockHold[],
   orders: JSON.parse(JSON.stringify(SEED_ORDERS)) as Order[],
   paybills: JSON.parse(JSON.stringify(SEED_PAYBILLS)) as Paybill[],
   indents: JSON.parse(JSON.stringify(SEED_INDENTS)) as WardIndent[],
-  licenses: JSON.parse(JSON.stringify(SEED_LICENSES)) as LicenseApp[],
+  applications: JSON.parse(JSON.stringify(SEED_APPLICATIONS)) as PartnerApplication[],
   auditLogs: JSON.parse(JSON.stringify(SEED_AUDIT)) as AuditLog[],
   notifications: JSON.parse(JSON.stringify(SEED_NOTIFICATIONS)) as AppNotification[],
   sosMode: false,
   rxScannerOpen: false,
-  pincode: CORRIDORS[0].pincode,
+  pincode: SEED_HOSPITALS[0].pincode,
   creditUsed: 42500,
   creditLimit: 300000,
 });
@@ -157,12 +175,34 @@ const makeNotif = (n: Omit<AppNotification, 'id' | 'read' | 'timestamp'>): AppNo
   timestamp: new Date().toISOString(),
 });
 
+// Compute realistic Mumbai Parel/Dadar/Lower Parel corridor offset for approved partners
+const nextCorridorCoords = (idx: number, pincode: string) => {
+  const baseLat = pincode === '400014' ? 19.0155 : 19.0075;
+  const baseLng = pincode === '400014' ? 72.8438 : 72.8418;
+  const offset = ((idx % 5) + 1) * 0.0014;
+  return {
+    lat: Number((baseLat + (idx % 2 === 0 ? offset : -offset * 0.8)).toFixed(4)),
+    lng: Number((baseLng + (idx % 3 === 0 ? offset * 0.7 : -offset * 0.9)).toFixed(4)),
+  };
+};
+
 export const useMediLinkStore = create<MediLinkState>()(
   persist(
     (set, get) => ({
       ...seedSnapshot(),
 
-      setPincode: (pincode) => set({ pincode }),
+      setPincode: (pincode) =>
+        set((s) => {
+          const match = s.hospitals.find((h) => h.pincode === pincode);
+          return { pincode, selectedHospitalId: match?.id ?? s.selectedHospitalId };
+        }),
+
+      setSelectedHospitalId: (hospitalId) =>
+        set((s) => {
+          const h = s.hospitals.find((x) => x.id === hospitalId);
+          return { selectedHospitalId: hospitalId, pincode: h?.pincode ?? s.pincode };
+        }),
+
       toggleSosMode: () => set((s) => ({ sosMode: !s.sosMode })),
       setSosMode: (sosMode) => set({ sosMode }),
       openRxScanner: () => set({ rxScannerOpen: true }),
@@ -558,74 +598,235 @@ export const useMediLinkStore = create<MediLinkState>()(
         return bill;
       },
 
-      createIndent: ({ ward, bedNo, doctorName, urgency, items, userId }) => {
+      createIndent: ({ ward, bedNo, doctorName, urgency, items, userId, hospitalId }) => {
         const s = get();
+        const activeHosp = s.hospitals.find((h) => h.id === hospitalId) ?? s.hospitals[0];
         const bestStore = s.stores.find((st) =>
           items.every((it) => (st.inventory.find((x) => x.medicineId === it.medicineId)?.qty ?? 0) >= it.qty)
         ) ?? s.stores[0];
 
         let linkedOrderId: string | undefined;
+        let orderTotal = 0;
         if (bestStore) {
           const ord = get().placeOrder({
             userId, storeId: bestStore.id,
             cartItems: items.map((it) => ({ medicineId: it.medicineId, storeId: bestStore.id, qty: it.qty, isSubstitute: false })),
             paymentMode: 'HOSPITAL_CREDIT',
-            deliveryAddress: `${ward} (Bed ${bedNo}), City General Hospital`,
+            deliveryAddress: `${ward} (Bed ${bedNo}), ${activeHosp?.name ?? 'City General Hospital'}`,
             deliverySpeed: 'EXPRESS',
             prescriptionFile: `${ward.replace(/\s+/g, '_')}_Indent.pdf`,
             actor: doctorName,
             role: 'HOSPITAL',
           });
           linkedOrderId = ord?.id;
+          orderTotal = ord?.total ?? 0;
         }
 
         const indent: WardIndent = {
           id: `IND-${505 + s.indents.length}`, ward, bedNo, doctorName, urgency, items,
           status: linkedOrderId ? 'DISPATCHED' : 'PENDING', linkedOrderId, createdAt: new Date().toISOString(),
         };
-        set((prev) => ({ indents: [indent, ...prev.indents] }));
+        set((prev) => ({
+          indents: [indent, ...prev.indents],
+          hospitals: activeHosp
+            ? prev.hospitals.map((h) =>
+                h.id === activeHosp.id ? { ...h, creditUsed: h.creditUsed + orderTotal } : h
+              )
+            : prev.hospitals,
+        }));
         return indent;
       },
 
-      reviewLicense: (id, decision, note, actor) =>
-        set((s) => {
-          const app = s.licenses.find((l) => l.id === id);
-          if (!app) return s;
-          const exists = s.stores.some((st) => st.licenseNo === app.licenseNo);
-          const addedStore: PharmacyStore | null =
-            decision === 'APPROVED' && !exists
-              ? {
-                  id: `store-${app.id}`, name: app.pharmacyName, licenseNo: app.licenseNo, pincode: app.pincode,
-                  distMeters: 880, etaMin: 10, is24x7: true, isOpen: true, rating: 4.8,
-                  address: app.address, phone: app.mobile, lat: app.lat, lng: app.lng, lastBillNo: 'INV-INIT',
-                  inventory: s.medicines.slice(0, 14).map((m, i) => ({
-                    medicineId: m.id, batchNo: `BT-NEW-${i}`, expiryDate: '2028-05', qty: 6 + (i % 5), reorderLevel: 3,
-                  })),
-                }
-              : null;
-          return {
-            licenses: s.licenses.map((l) => (l.id === id ? { ...l, status: decision, reviewNote: note || l.reviewNote } : l)),
-            stores: addedStore ? [...s.stores, addedStore] : s.stores,
-            auditLogs: [
-              { id: `aud-${Date.now()}`, actor, role: 'ADMIN', action: `LICENSE_${decision}`, target: `${app.pharmacyName} (${app.licenseNo})`, timestamp: new Date().toISOString() },
-              ...s.auditLogs,
-            ],
-          };
-        }),
+      submitPartnerApplication: (input) => {
+        const s = get();
+        const seq = 4101 + s.applications.length + Math.floor(Math.random() * 9);
+        const app: PartnerApplication = {
+          ...input,
+          id: `APP-2027-${seq}`,
+          mobile: normalizeIndianMobile(input.mobile),
+          status: 'PENDING',
+          submittedAt: new Date().toISOString(),
+        };
+        set((prev) => ({
+          applications: [app, ...prev.applications],
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor: app.ownerOrDirectorName,
+              role: app.entityType,
+              action: `SUBMITTED_${app.entityType}_APP`,
+              target: `${app.orgName} (${app.id})`,
+              timestamp: app.submittedAt,
+            },
+            ...prev.auditLogs,
+          ],
+          notifications: [
+            makeNotif({
+              title: `New ${app.entityType === 'HOSPITAL' ? 'Hospital' : 'Pharmacy'} Request`,
+              body: `New ${app.entityType === 'HOSPITAL' ? 'Hospital' : 'Pharmacy'} request from ${app.orgName} (#${app.id}).`,
+              category: 'ORDER',
+              link: '/admin',
+            }),
+            ...prev.notifications,
+          ].slice(0, 30),
+        }));
+        return app;
+      },
 
-      resetDemoData: () => set(seedSnapshot()),
+      reviewPartnerApplication: (id, decision, note, actor, creditLimitOverride) => {
+        const s = get();
+        const app = s.applications.find((a) => a.id === id);
+        if (!app) return null;
+
+        const nowIso = new Date().toISOString();
+        const coords = nextCorridorCoords(s.stores.length + s.hospitals.length, app.pincode);
+        let createdStore: PharmacyStore | undefined;
+        let createdHospital: HospitalOrg | undefined;
+
+        if (decision === 'APPROVED') {
+          if (app.entityType === 'PHARMACY') {
+            const exists = s.stores.some(
+              (st) => st.licenseNo === (app.drugLicenseNo ?? app.id) || st.name.toLowerCase() === app.orgName.toLowerCase()
+            );
+            if (!exists) {
+              const dist = haversineMeters(
+                s.hospitals[0]?.lat ?? 19.0068,
+                s.hospitals[0]?.lng ?? 72.8415,
+                coords.lat,
+                coords.lng
+              );
+              createdStore = {
+                id: `store-${app.id.toLowerCase()}`,
+                name: app.orgName,
+                licenseNo: app.drugLicenseNo || app.form20No || `DL-${app.id.slice(-4)}`,
+                pincode: app.pincode,
+                distMeters: dist,
+                etaMin: estimateEtaMin(dist),
+                is24x7: app.is24x7,
+                isOpen: true,
+                rating: 4.9,
+                address: app.address,
+                phone: app.mobile,
+                lat: coords.lat,
+                lng: coords.lng,
+                lastBillNo: 'INV-INIT',
+                inventory: s.medicines.slice(0, 16).map((m, i) => ({
+                  medicineId: m.id,
+                  batchNo: `BT-PRT-${100 + i}`,
+                  expiryDate: '2028-08',
+                  qty: 8 + (i % 6),
+                  reorderLevel: m.icuCritical ? 4 : 3,
+                })),
+              };
+              useAuthStore.getState().registerUser({
+                id: `usr-pharm-${app.id.toLowerCase()}`,
+                name: app.ownerOrDirectorName,
+                mobile: app.mobile,
+                role: 'PHARMACY',
+                orgName: app.orgName,
+                storeId: createdStore.id,
+                verified: true,
+                addresses: [
+                  { id: `addr-${app.id}`, label: app.orgName, line: app.address, pincode: app.pincode, lat: coords.lat, lng: coords.lng },
+                ],
+                savedPrescriptions: [],
+              });
+            }
+          } else {
+            const exists = s.hospitals.some(
+              (h) => h.regNo === (app.clinicalRegNo ?? app.id) || h.name.toLowerCase() === app.orgName.toLowerCase()
+            );
+            if (!exists) {
+              createdHospital = {
+                id: `hosp-${app.id.toLowerCase()}`,
+                name: app.orgName,
+                regNo: app.clinicalRegNo || `CEA-${app.id.slice(-4)}`,
+                type: app.hospitalType ?? 'Multispecialty',
+                pincode: app.pincode,
+                address: app.address,
+                lat: coords.lat,
+                lng: coords.lng,
+                icuBeds: app.icuBeds ?? 12,
+                erPhone: app.mobile,
+                medicalDirector: app.ownerOrDirectorName,
+                adminMobile: app.mobile,
+                creditLimit: creditLimitOverride ?? app.requestedCreditLimit ?? 200000,
+                creditUsed: 0,
+                is24x7: app.is24x7,
+                verified: true,
+              };
+              useAuthStore.getState().registerUser({
+                id: `usr-hosp-${app.id.toLowerCase()}`,
+                name: app.ownerOrDirectorName,
+                mobile: app.mobile,
+                role: 'HOSPITAL',
+                orgName: app.orgName,
+                hospitalId: createdHospital.id,
+                verified: true,
+                addresses: [
+                  { id: `addr-${app.id}`, label: `${app.orgName} ER Desk`, line: app.address, pincode: app.pincode, lat: coords.lat, lng: coords.lng },
+                ],
+                savedPrescriptions: [],
+              });
+            }
+          }
+        }
+
+        const updatedApp: PartnerApplication = {
+          ...app,
+          status: decision,
+          reviewNote: note.trim() || (decision === 'APPROVED' ? 'Verified and activated by MediLink Compliance.' : 'Application rejected.'),
+          reviewedAt: nowIso,
+          ...(createdHospital ? { requestedCreditLimit: createdHospital.creditLimit } : {}),
+        };
+
+        set((prev) => ({
+          applications: prev.applications.map((a) => (a.id === id ? updatedApp : a)),
+          stores: createdStore ? [...prev.stores, createdStore] : prev.stores,
+          hospitals: createdHospital ? [...prev.hospitals, createdHospital] : prev.hospitals,
+          auditLogs: [
+            {
+              id: `aud-${Date.now()}`,
+              actor,
+              role: 'ADMIN',
+              action: `${app.entityType}_${decision}`,
+              target: `${app.orgName} (${app.id})`,
+              timestamp: nowIso,
+            },
+            ...prev.auditLogs,
+          ],
+          notifications: [
+            makeNotif({
+              title: `${app.entityType === 'HOSPITAL' ? 'Hospital' : 'Pharmacy'} ${decision === 'APPROVED' ? 'Activated' : 'Rejected'}`,
+              body: `${app.orgName} (#${app.id}) ${decision === 'APPROVED' ? 'is now live across MediLink!' : `was rejected: ${updatedApp.reviewNote}`}`,
+              category: decision === 'APPROVED' ? 'CATALOG' : 'STOCK',
+              link: decision === 'APPROVED' ? (app.entityType === 'HOSPITAL' ? '/search' : '/search') : '/admin',
+            }),
+            ...prev.notifications,
+          ].slice(0, 30),
+        }));
+
+        return { application: updatedApp, createdStore, createdHospital };
+      },
+
+      resetDemoData: () => {
+        useAuthStore.getState().resetRegisteredUsers();
+        set(seedSnapshot());
+      },
     }),
     {
-      name: 'medilink-v4-1-state',
+      name: 'medilink-v4-2-state',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({
         medicines: s.medicines,
         stores: s.stores,
+        hospitals: s.hospitals,
+        selectedHospitalId: s.selectedHospitalId,
         holds: s.holds,
         orders: s.orders,
         paybills: s.paybills,
         indents: s.indents,
-        licenses: s.licenses,
+        applications: s.applications,
         auditLogs: s.auditLogs,
         notifications: s.notifications,
         sosMode: s.sosMode,

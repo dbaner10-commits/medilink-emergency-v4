@@ -12,6 +12,7 @@ import CheckoutPage from '../features/cart/CheckoutPage';
 import OrdersPage from '../features/orders/OrdersPage';
 import DeliveryPage from '../features/delivery/DeliveryPage';
 import LoginPage from '../features/auth/LoginPage';
+import RegisterPartnerPage from '../features/partner/RegisterPartnerPage';
 import HospitalPortalPage from '../features/hospital/HospitalPortalPage';
 import PharmacyPortalPage from '../features/pharmacy/PharmacyPortalPage';
 import RiderPortalPage from '../features/rider/RiderPortalPage';
@@ -54,6 +55,7 @@ export default function AppRouter() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/delivery/:orderId" element={<DeliveryPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register-partner" element={<RegisterPartnerPage />} />
         </Route>
 
         <Route path="/hospital/*" element={<Protected roles={['HOSPITAL', 'ADMIN']}><PortalLayout title="Hospital ER Portal" /></Protected>}>

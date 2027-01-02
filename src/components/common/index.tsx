@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   Bell,
@@ -363,7 +363,15 @@ export function HelplineFooter() {
           <a href="tel:102" className="font-mono font-extrabold" style={{ color: 'var(--brand)' }}>102 Medical</a>
           <a href="tel:112" className="font-mono font-extrabold" style={{ color: 'var(--warn)' }}>112 Unified</a>
         </div>
-        <span style={{ color: 'var(--text-muted)' }}>MediLink Emergency v4.1 · Form 20/21 Verified · Parel Corridor</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to="/register-partner" className="font-bold hover:underline" style={{ color: 'var(--brand)' }}>
+            Partner With Us
+          </Link>
+          <Link to="/register-partner?tab=track" className="font-semibold hover:underline" style={{ color: 'var(--text-secondary)' }}>
+            Track Application
+          </Link>
+          <span style={{ color: 'var(--text-muted)' }}>MediLink v4.1 · Form 20/21 Verified</span>
+        </div>
       </div>
     </footer>
   );

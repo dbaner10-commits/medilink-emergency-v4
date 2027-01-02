@@ -25,12 +25,18 @@ export interface SearchOutput {
 export const mockApi = {
   async search(
     query: string,
-    pincode: string,
+    hospitalIdOrPincode: string,
     opts: { openNow: boolean; only24x7: boolean; includeSubs: boolean; icuOnly: boolean; coldOnly: boolean; sort: 'NEAREST' | 'PRICE' | 'STOCK' }
   ): Promise<SearchOutput> {
     await delay(140);
-    const { medicines, stores } = useMediLinkStore.getState();
-    const corridor = CORRIDORS.find((c) => c.pincode === pincode) ?? CORRIDORS[0];
+    const { medicines, stores, hospitals } = useMediLinkStore.getState();
+    const hosp =
+      hospitals.find((h) => h.id === hospitalIdOrPincode) ??
+      hospitals.find((h) => h.pincode === hospitalIdOrPincode) ??
+      hospitals[0];
+    const corridor = hosp
+      ? { pincode: hosp.pincode, label: `${hosp.pincode} · ${hosp.name}`, hospitalName: hosp.name, lat: hosp.lat, lng: hosp.lng }
+      : CORRIDORS[0];
     const q = query.trim().toLowerCase();
 
     const exactMedicine =

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -41,6 +41,11 @@ export default function PharmacyPortalPage() {
   } = useMediLinkStore();
 
   const [storeId, setStoreId] = useState(user?.storeId ?? stores[0]?.id ?? 'apollo');
+  useEffect(() => {
+    if (user?.storeId && stores.some((s) => s.id === user.storeId)) {
+      setStoreId(user.storeId);
+    }
+  }, [user?.storeId, stores]);
   const [tab, setTab] = useState<'ADD' | 'INV' | 'POS' | 'QUEUE'>('ADD');
   const [invQ, setInvQ] = useState('');
 

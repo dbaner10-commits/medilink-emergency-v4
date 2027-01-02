@@ -30,6 +30,7 @@ export interface User {
   role: UserRole;
   orgName: string;
   storeId?: string;
+  hospitalId?: string;
   verified: boolean;
   addresses: Address[];
   savedPrescriptions: string[];
@@ -191,22 +192,58 @@ export interface WardIndent {
   createdAt: string;
 }
 
-export interface LicenseApp {
+export type HospitalType = 'Multispecialty' | 'Trauma Center' | 'Clinic';
+
+export interface HospitalOrg {
   id: string;
-  pharmacyName: string;
-  licenseNo: string;
-  form20No: string;
-  form21No: string;
-  ownerName: string;
-  mobile: string;
-  address: string;
+  name: string;
+  regNo: string; // Clinical Establishment / NABH No.
+  type: HospitalType;
   pincode: string;
+  address: string;
   lat: number;
   lng: number;
+  icuBeds: number;
+  erPhone: string;
+  medicalDirector: string;
+  adminMobile: string;
+  creditLimit: number;
+  creditUsed: number;
+  is24x7: boolean;
+  verified: boolean;
+}
+
+export interface PartnerApplication {
+  id: string; // APP-2027-XXXX
+  entityType: 'PHARMACY' | 'HOSPITAL';
+  orgName: string;
+  ownerOrDirectorName: string;
+  mobile: string; // +91XXXXXXXXXX
+  email: string;
+  pincode: string;
+  address: string;
+  is24x7: boolean;
+  docFileName: string;
+  docPreviewUrl?: string;
   status: LicenseStatus;
   reviewNote?: string;
   submittedAt: string;
+  reviewedAt?: string;
+  // Pharmacy-only
+  drugLicenseNo?: string;
+  form20No?: string;
+  form21No?: string;
+  gstin?: string;
+  coldChainAvailable?: boolean;
+  // Hospital-only
+  clinicalRegNo?: string;
+  nabhAccredited?: boolean;
+  hospitalType?: HospitalType;
+  icuBeds?: number;
+  requestedCreditLimit?: number;
 }
+
+export type LicenseApp = PartnerApplication;
 
 export interface AuditLog {
   id: string;

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { FileUp, MapPin, Plus, Search, ShoppingCart, Siren, Truck, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { CATEGORIES, CORRIDORS } from '../../data/seed';
+import { CATEGORIES } from '../../data/seed';
 import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { useCartStore } from '../../store/useCartStore';
 import { formatINR } from '../../utils/format';
@@ -22,7 +22,17 @@ import RxScannerModal from '../../features/rx/RxScannerModal';
 
 export default function StorefrontLayout() {
   const navigate = useNavigate();
-  const { pincode, setPincode, medicines, stores, orders, sosMode, setSosMode, openRxScanner } = useMediLinkStore();
+  const {
+    hospitals,
+    selectedHospitalId,
+    setSelectedHospitalId,
+    medicines,
+    stores,
+    orders,
+    sosMode,
+    setSosMode,
+    openRxScanner,
+  } = useMediLinkStore();
   const { items, openDrawer, addItem } = useCartStore();
   const [megaQ, setMegaQ] = useState('');
   const [showDrop, setShowDrop] = useState(false);
@@ -74,21 +84,21 @@ export default function StorefrontLayout() {
             <span className="inline-flex sm:hidden"><BrandLogo compact /></span>
           </Link>
 
-          {/* Compact Pincode / Corridor pill */}
+          {/* Dynamic Hospital Corridor selector */}
           <div
             className="hidden lg:flex items-center gap-1 px-2.5 h-9 rounded-full border shrink-0"
             style={{ background: 'var(--bg-subtle)', borderColor: 'var(--border-default)' }}
           >
             <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: 'var(--brand)' }} />
             <select
-              value={pincode}
-              onChange={(e) => setPincode(e.target.value)}
-              className="bg-transparent outline-none text-xs font-bold cursor-pointer max-w-[148px] truncate"
-              aria-label="Select corridor pincode"
+              value={selectedHospitalId}
+              onChange={(e) => setSelectedHospitalId(e.target.value)}
+              className="bg-transparent outline-none text-xs font-bold cursor-pointer max-w-[162px] truncate"
+              aria-label="Select hospital corridor"
             >
-              {CORRIDORS.map((c) => (
-                <option key={c.pincode} value={c.pincode}>
-                  {c.label}
+              {hospitals.map((h) => (
+                <option key={h.id} value={h.id}>
+                  {h.pincode} · {h.name}
                 </option>
               ))}
             </select>
@@ -208,18 +218,27 @@ export default function StorefrontLayout() {
 
         {/* Therapeutic Category Bar */}
         <div className="border-t" style={{ borderColor: 'var(--border-default)', background: 'color-mix(in srgb, var(--bg-subtle) 85%, transparent)' }}>
-          <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-9 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => navigate(`/search?q=${encodeURIComponent(cat)}`)}
-                className="px-3 py-1 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--brand)]"
-                style={{ color: 'var(--text-secondary)' }}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-9 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {CATEGORIES.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => navigate(`/search?q=${encodeURIComponent(cat)}`)}
+                  className="px-3 py-1 rounded-full font-semibold whitespace-nowrap cursor-pointer transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--brand)]"
+                  style={{ color: 'var(--text-secondary)' }}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+            <Link
+              to="/register-partner"
+              className="hidden sm:inline-flex items-center gap-1 px-3 py-1 rounded-full font-bold whitespace-nowrap transition-colors hover:opacity-90 shrink-0"
+              style={{ background: 'var(--brand-soft)', color: 'var(--brand)' }}
+            >
+              Partner With Us →
+            </Link>
           </div>
         </div>
 

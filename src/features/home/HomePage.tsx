@@ -104,6 +104,11 @@ export default function HomePage() {
             <Button variant="outline" size="lg" onClick={openRxScanner}>
               <FileScan className="w-4 h-4" /> Scan Prescription
             </Button>
+            <Link to="/register-partner">
+              <Button variant="ghost" size="lg" style={{ color: 'var(--brand)' }}>
+                <Building2 className="w-4 h-4" /> Partner With Us
+              </Button>
+            </Link>
           </div>
         </div>
 

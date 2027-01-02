@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Clock, MapPin, Plus, Radio, RotateCcw, Search, SearchX, Sparkles, ThermometerSnowflake } from 'lucide-react';
 import { toast } from 'sonner';
-import { CORRIDORS } from '../../data/seed';
 import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { useCartStore } from '../../store/useCartStore';
 import { mockApi, type AvailabilityRow, type SearchOutput } from '../../services/mockApi';
@@ -13,7 +12,7 @@ import SearchMap from './SearchMap';
 export default function SearchPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { pincode, stores, createHold, sosMode, setSosMode } = useMediLinkStore();
+  const { hospitals, selectedHospitalId, setSelectedHospitalId, stores, createHold, sosMode, setSosMode } = useMediLinkStore();
   const { addItem } = useCartStore();
 
   const [query, setQuery] = useState(params.get('q') ?? 'Meropenem 1g Injection');
@@ -29,7 +28,14 @@ export default function SearchPage() {
   const [selId, setSelId] = useState('apollo');
   const [pingOpen, setPingOpen] = useState(false);
 
-  const corridor = CORRIDORS.find((c) => c.pincode === pincode) ?? CORRIDORS[0];
+  const activeHospital = hospitals.find((h) => h.id === selectedHospitalId) ?? hospitals[0];
+  const corridor = {
+    pincode: activeHospital.pincode,
+    label: `${activeHospital.pincode} · ${activeHospital.name}`,
+    hospitalName: activeHospital.name,
+    lat: activeHospital.lat,
+    lng: activeHospital.lng,
+  };
 
   // Sync URL ?q changes coming from Header search / category pills
   useEffect(() => {
@@ -61,7 +67,7 @@ export default function SearchPage() {
     let alive = true;
     setLoading(true);
     mockApi
-      .search(debounced, pincode, {
+      .search(debounced, selectedHospitalId, {
         openNow,
         only24x7: eff24x7,
         includeSubs,
@@ -80,7 +86,7 @@ export default function SearchPage() {
     return () => {
       alive = false;
     };
-  }, [debounced, pincode, openNow, eff24x7, includeSubs, effIcu, effCold, sort, stores, selId]);
+  }, [debounced, selectedHospitalId, openNow, eff24x7, includeSubs, effIcu, effCold, sort, stores, selId]);
 
   const resetFilters = () => {
     setOpenNow(true);
@@ -122,6 +128,18 @@ export default function SearchPage() {
               className="w-full h-10 pl-10 pr-3 rounded-full text-sm ml-input"
             />
           </div>
+          <select
+            value={selectedHospitalId}
+            onChange={(e) => setSelectedHospitalId(e.target.value)}
+            className="h-10 px-3.5 rounded-full text-xs font-bold ml-input max-w-[230px]"
+            aria-label="Hospital Corridor Anchor"
+          >
+            {hospitals.map((h) => (
+              <option key={h.id} value={h.id}>
+                Anchor: {h.name} ({h.pincode})
+              </option>
+            ))}
+          </select>
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value as 'NEAREST' | 'PRICE' | 'STOCK')}
