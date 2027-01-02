@@ -143,6 +143,7 @@ export interface Order {
   riderPhone: string;
   etaMin: number;
   coldBoxTempC: number;
+  tempHistory?: { time: string; tempC: number }[];
   billNo: string;
   couponCode?: string;
   timeline: OrderTimelineEvent[];
@@ -222,4 +223,14 @@ export interface CorridorPincode {
   hospitalName: string;
   lat: number;
   lng: number;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  category: 'ORDER' | 'RX' | 'RIDER' | 'STOCK' | 'CATALOG';
+  read: boolean;
+  timestamp: string;
+  link?: string;
 }

@@ -52,10 +52,10 @@ export const useAuthStore = create<AuthState>()(
             ? { user: { ...s.user, savedPrescriptions: [fileName, ...s.user.savedPrescriptions] } }
             : s
         ),
-      signOut: () => set({ user: null, pendingRedirect: null }),
+      signOut: () => set({ user: null, pendingRedirect: '/login' }),
     }),
     {
-      name: 'medilink-v4-5role-auth',
+      name: 'medilink-v4-1-auth',
       storage: createJSONStorage(() => safeStorage),
       partialize: (s) => ({ user: s.user }),
     }

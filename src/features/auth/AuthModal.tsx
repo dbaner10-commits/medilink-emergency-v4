@@ -176,7 +176,7 @@ export function OtpAuthPanel({
                   maxLength={6}
                   onChange={(e) => handleDigitChange(i, e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Backspace' && !d && i > 0) refs.current[i - 1]?.focus(); }}
-                  className="h-12 rounded-xl text-center text-lg font-mono font-extrabold ml-input tabular-nums"
+                  className="h-12 rounded-xl text-center text-lg font-mono font-extrabold ml-input ml-otp-box transition-all tabular-nums"
                   aria-label={`OTP digit ${i + 1}`}
                 />
               ))}

@@ -1,4 +1,5 @@
 import type {
+  AppNotification,
   AuditLog,
   CorridorPincode,
   LicenseApp,
@@ -13,12 +14,14 @@ import type {
   WardIndent,
 } from '../types/models';
 
+export const AVG_DISPATCH_MIN = 14;
+
 export const ORDER_STAGES: { key: OrderStatus; title: string; desc: string; progress: number }[] = [
   { key: 'ORDER_PLACED', title: 'Order Placed', desc: 'Invoice generated & stock reserved', progress: 0.08 },
   { key: 'PHARMACY_ACCEPTED', title: 'Pharmacy Accepted', desc: 'Prescription checked by pharmacist', progress: 0.25 },
   { key: 'PACKED_COLD_CHAIN', title: 'Packed Cold-Chain', desc: 'Sealed tamper-evident pack', progress: 0.44 },
   { key: 'RIDER_DISPATCHED', title: 'Rider Dispatched', desc: 'Runner left pharmacy counter', progress: 0.65 },
-  { key: 'OUT_FOR_DELIVERY', title: 'Out for Delivery', desc: 'Approaching drop gate / ward', progress: 0.86 },
+  { key: 'OUT_FOR_DELIVERY', title: 'Out for Delivery', desc: 'Approaching drop gate / ward', progress: 0.84 },
   { key: 'DELIVERED', title: 'Delivered', desc: '4-digit handover OTP verified', progress: 1 },
 ];
 
@@ -33,8 +36,8 @@ export const CATEGORIES = [
 ] as const;
 
 export const CORRIDORS: CorridorPincode[] = [
-  { pincode: '400012', label: '400012 · City General ER', hospitalName: 'City General Hospital', lat: 19.076, lng: 72.8777 },
-  { pincode: '400014', label: '400014 · Apex Trauma', hospitalName: 'Apex Trauma Center', lat: 19.0825, lng: 72.8832 },
+  { pincode: '400012', label: '400012 · City General ER', hospitalName: 'City General Hospital', lat: 19.0068, lng: 72.8415 },
+  { pincode: '400014', label: '400014 · Apex Trauma', hospitalName: 'Apex Trauma Center', lat: 19.0165, lng: 72.8442 },
 ];
 
 export const DEMO_USERS: User[] = [
@@ -46,8 +49,8 @@ export const DEMO_USERS: User[] = [
     orgName: 'Personal Account',
     verified: true,
     addresses: [
-      { id: 'addr-1', label: 'City General Gate 2', line: '18 Station Road, Parel, Mumbai', pincode: '400012', lat: 19.076, lng: 72.8777 },
-      { id: 'addr-2', label: 'Home (Dadar East)', line: '402 Lotus Residency, Tilak Rd, Mumbai', pincode: '400014', lat: 19.0812, lng: 72.8819 },
+      { id: 'addr-1', label: 'City General Gate 2', line: 'Dr. Ernest Borges Rd, Parel, Mumbai', pincode: '400012', lat: 19.0068, lng: 72.8415 },
+      { id: 'addr-2', label: 'Home (Dadar East)', line: '402 Lotus Residency, Tilak Rd, Dadar East', pincode: '400014', lat: 19.0158, lng: 72.8448 },
     ],
     savedPrescriptions: ['Dr_Rao_ICU_Rx_2026.pdf'],
   },
@@ -59,7 +62,7 @@ export const DEMO_USERS: User[] = [
     orgName: 'City General Hospital ER',
     verified: true,
     addresses: [
-      { id: 'addr-h1', label: 'ICU Ward 3 Pharmacy Desk', line: 'City General Hospital, Block A, Parel', pincode: '400012', lat: 19.076, lng: 72.8777 },
+      { id: 'addr-h1', label: 'ICU Ward 3 Pharmacy Desk', line: 'City General Hospital, Block A, Parel', pincode: '400012', lat: 19.0068, lng: 72.8415 },
     ],
     savedPrescriptions: ['ER_Standing_Indent_2026.pdf'],
   },
@@ -72,7 +75,7 @@ export const DEMO_USERS: User[] = [
     storeId: 'apollo',
     verified: true,
     addresses: [
-      { id: 'addr-p1', label: 'Apollo Care Gate 2', line: 'Ground Floor, Medical Enclave, Parel', pincode: '400012', lat: 19.0778, lng: 72.8809 },
+      { id: 'addr-p1', label: 'Apollo Care Gate 2', line: 'Ground Floor, Medical Enclave, Parel', pincode: '400012', lat: 19.0085, lng: 72.8432 },
     ],
     savedPrescriptions: [],
   },
@@ -157,29 +160,31 @@ export const SEED_STORES: PharmacyStore[] = [
     id: 'apollo', name: 'Apollo Care Pharmacy', licenseNo: 'DL-4821', pincode: '400012',
     distMeters: 420, etaMin: 7, is24x7: true, isOpen: true, rating: 4.9,
     address: 'Ground Floor, Medical Enclave, Gate 2, Parel', phone: '+91 98201 44120',
-    lat: 19.0778, lng: 72.8809, lastBillNo: 'INV-2027-1042', inventory: makeInventory(0),
+    lat: 19.0085, lng: 72.8432, lastBillNo: 'INV-2027-1042', inventory: makeInventory(0),
   },
   {
     id: 'medplus', name: 'MedPlus Hospital Gate', licenseNo: 'DL-5190', pincode: '400012',
     distMeters: 680, etaMin: 9, is24x7: true, isOpen: true, rating: 4.8,
     address: 'Shop 4, Opposite Trauma Gate, Parel East', phone: '+91 98202 33190',
-    lat: 19.0802, lng: 72.8758, lastBillNo: 'INV-2027-1039', inventory: makeInventory(1),
+    lat: 19.0046, lng: 72.8404, lastBillNo: 'INV-2027-1039', inventory: makeInventory(1),
   },
   {
     id: 'citymed', name: 'City Medico Store', licenseNo: 'DL-3912', pincode: '400014',
     distMeters: 940, etaMin: 11, is24x7: false, isOpen: true, rating: 4.6,
-    address: '12 Station Road, Dadar East, Mumbai', phone: '+91 98203 77812',
-    lat: 19.0728, lng: 72.8732, lastBillNo: 'INV-2027-1033', inventory: makeInventory(2),
+    address: '12 Dr. Ambedkar Rd, Dadar East, Mumbai', phone: '+91 98203 77812',
+    lat: 19.0138, lng: 72.8468, lastBillNo: 'INV-2027-1033', inventory: makeInventory(2),
   },
   {
     id: 'lifecare', name: 'Lifecare Medical Hall', licenseNo: 'DL-6044', pincode: '400014',
     distMeters: 1250, etaMin: 14, is24x7: true, isOpen: true, rating: 4.7,
     address: '88 Main Market Cross Lane, Lower Parel', phone: '+91 98205 19022',
-    lat: 19.0736, lng: 72.8852, lastBillNo: 'INV-2027-1028', inventory: makeInventory(3),
+    lat: 19.0028, lng: 72.8452, lastBillNo: 'INV-2027-1028', inventory: makeInventory(3),
   },
 ];
 
 const now = Date.now();
+const fmtT = (offsetMin: number) =>
+  new Date(now + offsetMin * 60000).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export const SEED_HOLDS: StockHold[] = [
   {
@@ -194,18 +199,25 @@ export const SEED_ORDERS: Order[] = [
   {
     id: 'ORD-2027-8801', userId: 'usr-patient', storeId: 'apollo',
     items: [{ medicineId: 'm01', brand: 'Meropenem 1g Injection', salt: 'Meropenem IP 1000mg', qty: 2, unitPrice: 2450, mrp: 2990, schedule: 'Schedule H1', coldChain: true }],
-    subtotal: 4900, discount: 0, gst: 588, deliveryFee: 49, total: 5537,
+    subtotal: 4900, discount: 0, gst: 588, deliveryFee: 0, total: 5488,
     paymentMode: 'UPI', prescriptionFile: 'Dr_Rao_ICU_Rx_2026.pdf', rxStatus: 'VERIFIED',
-    deliveryAddress: 'City General Gate 2, 18 Station Road, Parel (400012)',
+    deliveryAddress: 'City General Gate 2, Dr. Ernest Borges Rd, Parel (400012)',
     deliverySpeed: 'EXPRESS', status: 'OUT_FOR_DELIVERY', otp: '4821',
     riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
     etaMin: 6, coldBoxTempC: 4.2, billNo: 'INV-2027-1042',
+    tempHistory: [
+      { time: fmtT(-12), tempC: 3.8 },
+      { time: fmtT(-9), tempC: 3.9 },
+      { time: fmtT(-6), tempC: 4.0 },
+      { time: fmtT(-3), tempC: 4.1 },
+      { time: fmtT(0), tempC: 4.2 },
+    ],
     createdAt: new Date(now - 13 * 60000).toISOString(),
     timeline: [
       { stage: 'ORDER_PLACED', label: 'Order Placed', note: 'Schedule H1 Rx uploaded', timestamp: new Date(now - 13 * 60000).toISOString() },
-      { stage: 'PHARMACY_ACCEPTED', label: 'Pharmacy Accepted', note: 'Rx verified by Dr. S. Nair', timestamp: new Date(now - 11 * 60000).toISOString() },
+      { stage: 'PHARMACY_ACCEPTED', label: 'Pharmacy Accepted', note: 'Prescription verified and approved', timestamp: new Date(now - 11 * 60000).toISOString() },
       { stage: 'PACKED_COLD_CHAIN', label: 'Packed Cold-Chain', note: 'Tamper seal · 4.2°C box', timestamp: new Date(now - 8 * 60000).toISOString() },
-      { stage: 'RIDER_DISPATCHED', label: 'Rider Dispatched', note: 'Vikram Singh departed Gate 2', timestamp: new Date(now - 5 * 60000).toISOString() },
+      { stage: 'RIDER_DISPATCHED', label: 'Rider Dispatched', note: 'Departed Apollo Care Gate 2', timestamp: new Date(now - 5 * 60000).toISOString() },
       { stage: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', note: 'Approaching hospital gate', timestamp: new Date(now - 2 * 60000).toISOString() },
     ],
     statusHistory: [
@@ -225,6 +237,12 @@ export const SEED_ORDERS: Order[] = [
     deliverySpeed: 'EXPRESS', status: 'PACKED_COLD_CHAIN', otp: '7390',
     riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
     etaMin: 11, coldBoxTempC: 3.9, billNo: 'INV-2027-1039',
+    tempHistory: [
+      { time: fmtT(-7), tempC: 3.6 },
+      { time: fmtT(-5), tempC: 3.7 },
+      { time: fmtT(-3), tempC: 3.8 },
+      { time: fmtT(-1), tempC: 3.9 },
+    ],
     createdAt: new Date(now - 7 * 60000).toISOString(),
     timeline: [
       { stage: 'ORDER_PLACED', label: 'Order Placed', note: 'Hospital credit indent', timestamp: new Date(now - 7 * 60000).toISOString() },
@@ -271,20 +289,20 @@ export const SEED_LICENSES: LicenseApp[] = [
   {
     id: 'lic-1', pharmacyName: 'LifeLine 24×7 Medicos', licenseNo: 'DL-99301',
     form20No: 'MH-F20-99301', form21No: 'MH-F21-99301', ownerName: 'Rajesh Kumar',
-    mobile: '+919876543210', address: 'City Hospital Lane, Parel, Mumbai', pincode: '400012',
-    lat: 19.0751, lng: 72.8828, status: 'PENDING', submittedAt: new Date(now - 4 * 3600000).toISOString(),
+    mobile: '+919876543210', address: 'Jerbai Wadia Rd, Parel, Mumbai', pincode: '400012',
+    lat: 19.0092, lng: 72.8394, status: 'PENDING', submittedAt: new Date(now - 4 * 3600000).toISOString(),
   },
   {
     id: 'lic-2', pharmacyName: 'Sunrise Care Chemists', licenseNo: 'DL-98114',
     form20No: 'MH-F20-98114', form21No: 'MH-F21-98114', ownerName: 'Meera Joshi',
-    mobile: '+919821150420', address: 'Prabhadevi Medical Hub, Mumbai', pincode: '400014',
-    lat: 19.0794, lng: 72.8712, status: 'PENDING', submittedAt: new Date(now - 9 * 3600000).toISOString(),
+    mobile: '+919821150420', address: 'Naigaon Cross Rd, Dadar East, Mumbai', pincode: '400014',
+    lat: 19.0151, lng: 72.8418, status: 'PENDING', submittedAt: new Date(now - 9 * 3600000).toISOString(),
   },
   {
     id: 'lic-3', pharmacyName: 'HealthyWay Wellness', licenseNo: 'DL-77290',
     form20No: 'MH-F20-77290', form21No: 'MH-F21-77290', ownerName: 'Suresh Patel',
     mobile: '+919820631290', address: '21 Gokhale Road, Dadar West, Mumbai', pincode: '400014',
-    lat: 19.0714, lng: 72.8804, status: 'APPROVED', reviewNote: 'FDA Maharashtra verified.',
+    lat: 19.0174, lng: 72.8458, status: 'APPROVED', reviewNote: 'FDA Maharashtra verified.',
     submittedAt: new Date(now - 48 * 3600000).toISOString(),
   },
 ];
@@ -292,6 +310,45 @@ export const SEED_LICENSES: LicenseApp[] = [
 export const SEED_AUDIT: AuditLog[] = [
   { id: 'aud-1', actor: 'Dr. S. Nair', role: 'PHARMACY', action: 'VERIFIED_RX', target: 'ORD-2027-8801', timestamp: new Date(now - 11 * 60000).toISOString() },
   { id: 'aud-2', actor: 'Dr. A. Verma', role: 'ADMIN', action: 'APPROVED_LICENSE', target: 'HealthyWay Wellness (DL-77290)', timestamp: new Date(now - 24 * 3600000).toISOString() },
+];
+
+export const SEED_NOTIFICATIONS: AppNotification[] = [
+  {
+    id: 'notif-1',
+    title: 'Rider Out for Delivery',
+    body: 'Vikram Singh is approaching City General Gate 2 for #ORD-2027-8801 (4.2°C OK).',
+    category: 'RIDER',
+    read: false,
+    timestamp: new Date(now - 2 * 60000).toISOString(),
+    link: '/delivery/ORD-2027-8801',
+  },
+  {
+    id: 'notif-2',
+    title: 'Low-Stock & Expiry Alert',
+    body: 'Clexane 40mg at Apollo Care is down to 2 units (Exp 2027-02).',
+    category: 'STOCK',
+    read: false,
+    timestamp: new Date(now - 6 * 60000).toISOString(),
+    link: '/pharmacy',
+  },
+  {
+    id: 'notif-3',
+    title: 'Prescription Verified',
+    body: 'Dr. S. Nair approved Schedule H1 Rx for Meropenem 1g (#ORD-2027-8801).',
+    category: 'RX',
+    read: true,
+    timestamp: new Date(now - 11 * 60000).toISOString(),
+    link: '/delivery/ORD-2027-8801',
+  },
+  {
+    id: 'notif-4',
+    title: 'Hospital ER STAT Indent',
+    body: 'Adrenor 1mg IV × 5 packed at MedPlus Hospital Gate (#ORD-2027-8802).',
+    category: 'ORDER',
+    read: true,
+    timestamp: new Date(now - 15 * 60000).toISOString(),
+    link: '/delivery/ORD-2027-8802',
+  },
 ];
 
 export const TREND_DATA = [

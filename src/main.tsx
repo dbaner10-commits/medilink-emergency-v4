@@ -7,6 +7,12 @@ import App from './App';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
-    <Toaster position="bottom-right" richColors closeButton />
+    <Toaster
+      position="top-right"
+      offset={{ top: 76, right: 16 }}
+      richColors
+      closeButton
+      style={{ zIndex: 100 }}
+    />
   </StrictMode>
 );

@@ -157,10 +157,15 @@ export default function PharmacyPortalPage() {
               <div><label className="font-semibold block mb-1">Opening Qty</label><input type="number" className="w-full h-9 px-3 rounded-lg ml-input tabular-nums" {...register('openingQty')} /></div>
               <div><label className="font-semibold block mb-1">Reorder Lvl</label><input type="number" className="w-full h-9 px-3 rounded-lg ml-input tabular-nums" {...register('reorderLevel')} /></div>
             </div>
-            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center gap-5 pt-1">
-              <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" {...register('coldChain')} /> Cold-Chain (2–8°C)</label>
-              <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" {...register('icuCritical')} /> ICU Critical</label>
-              <input className="flex-1 min-w-[200px] h-9 px-3 rounded-lg ml-input" placeholder="Storage note (optional)" {...register('storageNote')} />
+            <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-end gap-5 pt-1">
+              <div className="flex items-center gap-5 h-9">
+                <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" {...register('coldChain')} /> Cold-Chain (2–8°C)</label>
+                <label className="inline-flex items-center gap-1.5 font-semibold cursor-pointer"><input type="checkbox" {...register('icuCritical')} /> ICU Critical</label>
+              </div>
+              <div className="flex-1 min-w-[200px]">
+                <label htmlFor="storage-note-input" className="font-semibold block mb-1">Storage Note</label>
+                <input id="storage-note-input" className="w-full h-9 px-3 rounded-lg ml-input" placeholder="e.g., Store at 2–8°C; protect from light" {...register('storageNote')} />
+              </div>
               <Button type="submit" size="lg"><Plus className="w-4 h-4" /> Save &amp; Publish Medicine</Button>
             </div>
           </form>

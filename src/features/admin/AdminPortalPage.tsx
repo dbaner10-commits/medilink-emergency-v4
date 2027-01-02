@@ -47,13 +47,51 @@ export default function AdminPortalPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-4 space-y-2">
+        <Card className="p-5 space-y-2.5">
           <h2 className="text-sm font-extrabold">Emergency Orders &amp; Salt Substitutes</h2>
-          <div className="h-52"><ResponsiveContainer width="100%" height="100%"><AreaChart data={TREND_DATA}><CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" /><XAxis dataKey="day" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Area type="monotone" dataKey="orders" stroke="#0A4F62" fill="#E5F1F4" strokeWidth={2} /><Area type="monotone" dataKey="saltSubs" stroke="#A65107" fill="#FFFAEB" strokeWidth={2} /></AreaChart></ResponsiveContainer></div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={TREND_DATA}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
+                <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <Area type="monotone" dataKey="orders" name="Emergency Orders" stroke="#0A4F62" fill="rgba(10,79,98,0.16)" strokeWidth={2.5} isAnimationActive={false} />
+                <Area type="monotone" dataKey="saltSubs" name="Salt Substitutes" stroke="#A65107" fill="rgba(166,81,7,0.14)" strokeWidth={2.5} isAnimationActive={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
         </Card>
-        <Card className="p-4 space-y-2">
+        <Card className="p-5 space-y-2.5">
           <h2 className="text-sm font-extrabold">Stock Health by Pharmacy</h2>
-          <div className="h-52"><ResponsiveContainer width="100%" height="100%"><BarChart data={stockData}><CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.25)" /><XAxis dataKey="name" tick={{ fontSize: 11 }} /><YAxis tick={{ fontSize: 11 }} /><Tooltip /><Bar dataKey="healthy" fill="#117A3D" radius={[5, 5, 0, 0]} /><Bar dataKey="lowOrOut" fill="#B42318" radius={[5, 5, 0, 0]} /></BarChart></ResponsiveContainer></div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={stockData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
+                <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+                <YAxis tick={{ fontSize: 11 }} />
+                <Tooltip
+                  contentStyle={{
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: '12px',
+                    fontSize: '12px',
+                    color: 'var(--text-primary)',
+                  }}
+                />
+                <Bar dataKey="healthy" name="Healthy Stock" fill="#0E7A3B" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                <Bar dataKey="lowOrOut" name="Low / Out of Stock" fill="#B42318" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         </Card>
       </div>
 

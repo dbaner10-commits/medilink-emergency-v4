@@ -17,6 +17,14 @@ import PharmacyPortalPage from '../features/pharmacy/PharmacyPortalPage';
 import RiderPortalPage from '../features/rider/RiderPortalPage';
 import AdminPortalPage from '../features/admin/AdminPortalPage';
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+  return null;
+}
+
 function Protected({ roles, children }: { roles: UserRole[]; children: React.ReactNode }) {
   const { user, pendingRedirect, clearPendingRedirect } = useAuthStore();
   const loc = useLocation();
@@ -36,6 +44,7 @@ function Protected({ roles, children }: { roles: UserRole[]; children: React.Rea
 export default function AppRouter() {
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
+      <ScrollToTop />
       <Routes>
         <Route element={<StorefrontLayout />}>
           <Route path="/" element={<HomePage />} />

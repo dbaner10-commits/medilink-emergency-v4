@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Siren, Trash2, Truck } from 'lucide-react';
 import { toast } from 'sonner';
+import { AVG_DISPATCH_MIN } from '../../data/seed';
 import type { IndentUrgency } from '../../types/models';
 import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -31,9 +32,9 @@ export default function HospitalPortalPage() {
           ['STAT Indents', indents.filter((i) => i.urgency === 'STAT').length, 'var(--urgent)'],
           ['Active Deliveries', orders.filter((o) => o.status !== 'DELIVERED').length, 'var(--ok)'],
           ['Credit Utilized', formatINR(creditUsed), 'var(--brand)'],
-          ['Avg Dispatch Time', '11 min', 'var(--warn)'],
+          ['Avg Dispatch Time', `${AVG_DISPATCH_MIN} min`, 'var(--warn)'],
         ].map(([l, v, c]) => (
-          <Card key={l as string} className="p-4"><div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{l}</div><div className="text-2xl font-extrabold tabular-nums mt-1" style={{ color: c as string }}>{v}</div></Card>
+          <Card key={l as string} className="p-4"><div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{l}</div><div className="text-2xl font-extrabold font-display tabular-nums mt-1" style={{ color: c as string }}>{v}</div></Card>
         ))}
       </div>
 

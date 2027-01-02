@@ -1,5 +1,8 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Bike, Building2, CheckCircle2, ShieldCheck, Store, ThermometerSnowflake, User } from 'lucide-react';
 import type { UserRole } from '../../types/models';
+import { AVG_DISPATCH_MIN } from '../../data/seed';
+import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { Card } from '../../components/ui';
 import { ROLE_META } from '../../components/common';
 import { OtpAuthPanel } from './AuthModal';
@@ -7,23 +10,68 @@ import { OtpAuthPanel } from './AuthModal';
 export default function LoginPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const { stores, medicines } = useMediLinkStore();
   const rawRole = (params.get('role') || 'PATIENT').toUpperCase() as UserRole;
   const initialRole: UserRole = rawRole in ROLE_META ? rawRole : 'PATIENT';
   const redirect = params.get('redirect') || '';
 
   return (
-    <div className="max-w-4xl mx-auto py-4">
-      <Card className="overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        <div className="md:col-span-5 relative min-h-[200px]">
-          <img src={`${import.meta.env.BASE_URL}images/medilink-pharmacy.jpg`} alt="Verified 24x7 Pharmacy" className="w-full h-full object-cover" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
-          <div className="absolute inset-0 p-6 flex flex-col justify-end" style={{ background: 'linear-gradient(180deg, rgba(6,24,32,0.18), rgba(6,24,32,0.86))' }}>
-            <h1 className="text-2xl font-extrabold text-white">MediLink v4.0</h1>
-            <p className="text-xs text-white/85 mt-1">Fast, OTP-verified sign-in for patients, hospital ER desks, licensed pharmacies, and admins.</p>
+    <div className="max-w-5xl mx-auto py-4 sm:py-6">
+      <Card className="overflow-hidden rounded-3xl grid grid-cols-1 md:grid-cols-12">
+        {/* Deep Clinical Teal-to-Emerald Mesh Gradient Panel */}
+        <div className="md:col-span-5 ml-login-mesh p-7 sm:p-8 flex flex-col justify-between gap-6 text-white relative overflow-hidden">
+          <div className="space-y-3 relative z-10">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold tracking-wide">
+              <ThermometerSnowflake className="w-3.5 h-3.5 text-cyan-200" /> MediLink Emergency v4.1
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-display leading-tight">
+              One verified network for every emergency role.
+            </h1>
+            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+              Fast, OTP-verified sign-in for patients, hospital ER desks, licensed pharmacies, cold-chain riders, and admins.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 relative z-10">
+            {[
+              { label: 'Verified Stores', val: stores.length },
+              { label: 'Live Medicines', val: medicines.length },
+              { label: 'Avg. Dispatch', val: `${AVG_DISPATCH_MIN} min` },
+              { label: 'Cold-Chain SLA', val: '100%' },
+            ].map((s) => (
+              <div key={s.label} className="rounded-2xl bg-white/12 border border-white/15 p-3 backdrop-blur-sm">
+                <div className="text-lg font-extrabold font-display tabular-nums leading-none">{s.val}</div>
+                <div className="text-[11px] text-white/75 mt-1">{s.label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-2 relative z-10">
+            <div className="text-[10px] font-bold uppercase tracking-widest text-cyan-200">5 Connected Workspaces</div>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                { label: 'Patient', Icon: User },
+                { label: 'Hospital ER', Icon: Building2 },
+                { label: 'Pharmacy', Icon: Store },
+                { label: 'Rider', Icon: Bike },
+                { label: 'Admin', Icon: ShieldCheck },
+              ].map(({ label, Icon }) => (
+                <span key={label} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-semibold">
+                  <Icon className="w-3 h-3" /> {label}
+                </span>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5 text-[11px] text-emerald-200 pt-1 font-semibold">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Form 20/21 &amp; OTP Handover Ready
+            </div>
           </div>
         </div>
-        <div className="md:col-span-7 p-6 sm:p-7">
-          <h2 className="text-lg font-extrabold mb-1">Sign In with Mobile + OTP</h2>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-secondary)' }}>Select your role and tap Send OTP (simulated SMS works offline).</p>
+
+        <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-center">
+          <h2 className="text-xl font-extrabold mb-1">Sign In with Mobile + OTP</h2>
+          <p className="text-xs mb-5" style={{ color: 'var(--text-secondary)' }}>
+            Select your role and tap Send OTP (simulated SMS works 100% offline).
+          </p>
           <OtpAuthPanel
             initialRole={initialRole}
             onSuccess={(role) => navigate(redirect || ROLE_META[role].route, { replace: true })}

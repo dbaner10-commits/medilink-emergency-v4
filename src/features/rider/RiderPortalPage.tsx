@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import L from 'leaflet';
 import { MapContainer, Marker, Polyline, TileLayer } from 'react-leaflet';
 import { Bike, CheckCircle2, KeyRound, Navigation, Phone, ShieldCheck, ThermometerSnowflake } from 'lucide-react';
 import { toast } from 'sonner';
-import { ORDER_STAGES } from '../../data/seed';
+import { AVG_DISPATCH_MIN, CORRIDORS, ORDER_STAGES } from '../../data/seed';
 import { useMediLinkStore } from '../../store/useMediLinkStore';
 import { useAuthStore } from '../../store/useAuthStore';
 import { Badge, Button, Card } from '../../components/ui';
@@ -23,6 +23,12 @@ export default function RiderPortalPage() {
   const [online, setOnline] = useState(true);
   const [selectedOrderId, setSelectedOrderId] = useState('');
   const [otpInputs, setOtpInputs] = useState<Record<string, string>>({});
+  const [mapReady, setMapReady] = useState(false);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setMapReady(true), 1200);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const queue = orders.filter((o) =>
     ['PACKED_COLD_CHAIN', 'RIDER_DISPATCHED', 'OUT_FOR_DELIVERY'].includes(o.status)
@@ -33,13 +39,15 @@ export default function RiderPortalPage() {
 
   const activeOrder = queue.find((o) => o.id === selectedOrderId) ?? queue[0];
   const activeStore = stores.find((s) => s.id === activeOrder?.storeId);
-  const sLat = activeStore?.lat ?? 19.0778;
-  const sLng = activeStore?.lng ?? 72.8809;
-  const dLat = 19.076;
-  const dLng = 72.8777;
-  const prog = activeOrder ? (ORDER_STAGES.find((s) => s.key === activeOrder.status)?.progress ?? 0.5) : 0.5;
-  const rLat = sLat + (dLat - sLat) * prog;
-  const rLng = sLng + (dLng - sLng) * prog;
+  const sLat = activeStore?.lat ?? 19.0085;
+  const sLng = activeStore?.lng ?? 72.8432;
+  const dLat = CORRIDORS[0].lat;
+  const dLng = CORRIDORS[0].lng;
+  const rawProg = activeOrder ? (ORDER_STAGES.find((s) => s.key === activeOrder.status)?.progress ?? 0.5) : 0.5;
+  const eta = activeOrder?.etaMin ?? 0;
+  const prog = eta > 0 ? Math.min(0.76, rawProg) : rawProg;
+  const rLat = sLat + (dLat - sLat) * prog + (eta > 0 ? 0.00032 : 0);
+  const rLng = sLng + (dLng - sLng) * prog + (eta > 0 ? 0.00038 : 0);
 
   const handlePickup = (orderId: string) => {
     advanceOrder(orderId, 'OUT_FOR_DELIVERY', user?.name ?? 'Vikram Singh', 'RIDER');
@@ -88,7 +96,7 @@ export default function RiderPortalPage() {
           { label: 'Active Dispatches', value: queue.length, color: 'var(--warn)' },
           { label: 'Delivered Today', value: deliveredCount, color: 'var(--ok)' },
           { label: 'Cold-Chain Compliance', value: `${compliancePct}%`, color: 'var(--brand)' },
-          { label: 'Target SLA', value: '14 min', color: 'var(--text-primary)' },
+          { label: 'Target SLA', value: `${AVG_DISPATCH_MIN} min`, color: 'var(--text-primary)' },
         ].map((k) => (
           <Card key={k.label} className="p-4">
             <div className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>{k.label}</div>
@@ -198,14 +206,21 @@ export default function RiderPortalPage() {
                 </a>
               )}
             </div>
-            <div className="h-[380px] w-full">
+            <div className="relative h-[380px] w-full">
+              {!mapReady && (
+                <div className="absolute inset-0 z-10 ml-skeleton flex items-center justify-center pointer-events-none">
+                  <span className="px-3 py-1 rounded-full text-xs font-bold" style={{ background: 'var(--bg-surface)', color: 'var(--brand)' }}>
+                    Loading Fleet Map…
+                  </span>
+                </div>
+              )}
               <MapContainer center={[(sLat + dLat) / 2, (sLng + dLng) / 2]} zoom={15} className="h-full w-full" scrollWheelZoom={false}>
-                <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <TileLayer attribution="&copy; OpenStreetMap" url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" eventHandlers={{ load: () => setMapReady(true) }} />
                 {activeOrder && (
                   <>
                     <Polyline positions={[[sLat, sLng], [dLat, dLng]]} pathOptions={{ color: '#0A4F62', weight: 4, dashArray: '8 6' }} />
                     <Marker position={[sLat, sLng]} icon={pin('Rx', '#0A4F62')} />
-                    <Marker position={[dLat, dLng]} icon={pin('H', '#117A3D')} />
+                    <Marker position={[dLat, dLng]} icon={pin('H', '#0E7A3B')} />
                     <Marker position={[rLat, rLng]} icon={pin('Go', '#A65107')} />
                   </>
                 )}

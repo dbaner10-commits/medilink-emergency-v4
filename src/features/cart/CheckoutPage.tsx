@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { FileUp, Plus, ShieldAlert, Truck } from 'lucide-react';
+import { FileScan, FileUp, Plus, ShieldAlert, Truck } from 'lucide-react';
 import { toast } from 'sonner';
 import type { PaymentMode } from '../../types/models';
 import { useCartStore } from '../../store/useCartStore';
@@ -12,7 +12,7 @@ import { Badge, Button, Card, Modal } from '../../components/ui';
 export default function CheckoutPage() {
   const navigate = useNavigate();
   const { items, couponCode, clearCart } = useCartStore();
-  const { medicines, stores, placeOrder } = useMediLinkStore();
+  const { medicines, stores, placeOrder, openRxScanner } = useMediLinkStore();
   const { user, openAuthModal, addAddress, savePrescription } = useAuthStore();
 
   const [addrId, setAddrId] = useState(user?.addresses[0]?.id ?? '');
@@ -114,11 +114,18 @@ export default function CheckoutPage() {
             <span className="text-xs font-bold">{rxFile || 'Click to upload Rx PDF / Image'}</span>
             <input type="file" accept=".pdf,.png,.jpg,.jpeg" className="sr-only" onChange={(e) => { const n = e.target.files?.[0]?.name || 'Uploaded_Rx.pdf'; setRxFile(n); savePrescription(n); }} />
           </label>
-          {!rxFile && (
-            <button type="button" onClick={() => { setRxFile('Dr_Rao_Rx_2027.pdf'); savePrescription('Dr_Rao_Rx_2027.pdf'); }} className="text-xs font-bold underline cursor-pointer" style={{ color: 'var(--brand)' }}>
-              Use sample verified Rx slip
-            </button>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {!rxFile ? (
+              <button type="button" onClick={() => { setRxFile('Dr_Rao_Rx_2027.pdf'); savePrescription('Dr_Rao_Rx_2027.pdf'); }} className="text-xs font-bold underline cursor-pointer" style={{ color: 'var(--brand)' }}>
+                Use sample verified Rx slip
+              </button>
+            ) : (
+              <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>Ready for pharmacist review</span>
+            )}
+            <Button variant="outline" size="sm" onClick={openRxScanner}>
+              <FileScan className="w-3.5 h-3.5" /> Scan Rx with OCR
+            </Button>
+          </div>
         </Card>
 
         {/* Delivery Speed & Payment */}
@@ -175,7 +182,7 @@ export default function CheckoutPage() {
       </Card>
 
       <Modal open={addrModal} onClose={() => setAddrModal(false)} title="Add Delivery Address">
-        <form onSubmit={(e) => { e.preventDefault(); if (!newLabel.trim() || !newLine.trim()) return; addAddress({ label: newLabel.trim(), line: newLine.trim(), pincode: newPin, lat: 19.078, lng: 72.879 }); setAddrModal(false); setNewLabel(''); setNewLine(''); toast.success('Address saved'); }} className="space-y-3 text-xs">
+        <form onSubmit={(e) => { e.preventDefault(); if (!newLabel.trim() || !newLine.trim()) return; addAddress({ label: newLabel.trim(), line: newLine.trim(), pincode: newPin, lat: 19.0075, lng: 72.8425 }); setAddrModal(false); setNewLabel(''); setNewLine(''); toast.success('Address saved'); }} className="space-y-3 text-xs">
           <input required value={newLabel} onChange={(e) => setNewLabel(e.target.value)} placeholder="Label (e.g., ICU Gate / Home)" className="w-full h-10 px-3 rounded-xl ml-input" />
           <input required value={newLine} onChange={(e) => setNewLine(e.target.value)} placeholder="Full address" className="w-full h-10 px-3 rounded-xl ml-input" />
           <input required value={newPin} onChange={(e) => setNewPin(e.target.value)} placeholder="Pincode" className="w-full h-10 px-3 rounded-xl ml-input" />

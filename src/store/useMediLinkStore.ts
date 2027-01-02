@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import type {
+  AppNotification,
   AuditLog,
   CartItem,
   DosageForm,
@@ -26,6 +27,7 @@ import {
   SEED_INDENTS,
   SEED_LICENSES,
   SEED_MEDICINES,
+  SEED_NOTIFICATIONS,
   SEED_ORDERS,
   SEED_PAYBILLS,
   SEED_STORES,
@@ -62,26 +64,34 @@ interface MediLinkState {
   indents: WardIndent[];
   licenses: LicenseApp[];
   auditLogs: AuditLog[];
+  notifications: AppNotification[];
+  sosMode: boolean;
+  rxScannerOpen: boolean;
   pincode: string;
   creditUsed: number;
   creditLimit: number;
 
   setPincode: (pin: string) => void;
+  toggleSosMode: () => void;
+  setSosMode: (on: boolean) => void;
+  openRxScanner: () => void;
+  closeRxScanner: () => void;
+  pushNotification: (n: Omit<AppNotification, 'id' | 'read' | 'timestamp'>) => void;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+
   toggleStoreOpen: (storeId: string) => void;
   addAudit: (actor: string, role: UserRole, action: string, target: string) => void;
 
-  // Pharmacy Add / Edit / Delete / Restock Medicine
   addMedicineToCatalog: (input: AddMedicineInput) => Medicine;
   updateInventoryItem: (storeId: string, medicineId: string, patch: { qty?: number; price?: number; batchNo?: string; expiryDate?: string }, actor?: string) => void;
   deleteInventoryItem: (storeId: string, medicineId: string, actor?: string) => void;
 
-  // Holds
   createHold: (storeId: string, medicineId: string, qty: number, actor?: string) => StockHold | null;
   cancelHold: (holdId: string) => void;
   expireHold: (holdId: string) => void;
   convertHold: (holdId: string) => void;
 
-  // Orders & Rx
   placeOrder: (p: {
     userId: string;
     storeId: string;
@@ -99,7 +109,6 @@ interface MediLinkState {
   updateColdBoxTemp: (orderId: string, tempC: number) => void;
   confirmOtpDelivery: (orderId: string, otp: string, actor?: string) => boolean;
 
-  // Multi-item POS Paybill
   recordPaybill: (p: {
     storeId: string;
     type: 'SALE' | 'PURCHASE';
@@ -110,7 +119,6 @@ interface MediLinkState {
     actor: string;
   }) => Paybill | null;
 
-  // Hospital ER Ward Indents
   createIndent: (p: {
     ward: string;
     bedNo: string;
@@ -120,7 +128,6 @@ interface MediLinkState {
     userId: string;
   }) => WardIndent;
 
-  // Admin License Review
   reviewLicense: (id: string, decision: 'APPROVED' | 'REJECTED', note: string, actor: string) => void;
 
   resetDemoData: () => void;
@@ -135,9 +142,19 @@ const seedSnapshot = () => ({
   indents: JSON.parse(JSON.stringify(SEED_INDENTS)) as WardIndent[],
   licenses: JSON.parse(JSON.stringify(SEED_LICENSES)) as LicenseApp[],
   auditLogs: JSON.parse(JSON.stringify(SEED_AUDIT)) as AuditLog[],
+  notifications: JSON.parse(JSON.stringify(SEED_NOTIFICATIONS)) as AppNotification[],
+  sosMode: false,
+  rxScannerOpen: false,
   pincode: CORRIDORS[0].pincode,
   creditUsed: 42500,
   creditLimit: 300000,
+});
+
+const makeNotif = (n: Omit<AppNotification, 'id' | 'read' | 'timestamp'>): AppNotification => ({
+  ...n,
+  id: `notif-${Date.now()}-${Math.floor(Math.random() * 999)}`,
+  read: false,
+  timestamp: new Date().toISOString(),
 });
 
 export const useMediLinkStore = create<MediLinkState>()(
@@ -146,6 +163,19 @@ export const useMediLinkStore = create<MediLinkState>()(
       ...seedSnapshot(),
 
       setPincode: (pincode) => set({ pincode }),
+      toggleSosMode: () => set((s) => ({ sosMode: !s.sosMode })),
+      setSosMode: (sosMode) => set({ sosMode }),
+      openRxScanner: () => set({ rxScannerOpen: true }),
+      closeRxScanner: () => set({ rxScannerOpen: false }),
+
+      pushNotification: (n) =>
+        set((s) => ({ notifications: [makeNotif(n), ...s.notifications].slice(0, 30) })),
+
+      markNotificationRead: (id) =>
+        set((s) => ({ notifications: s.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)) })),
+
+      markAllNotificationsRead: () =>
+        set((s) => ({ notifications: s.notifications.map((n) => ({ ...n, read: true })) })),
 
       toggleStoreOpen: (storeId) =>
         set((s) => ({ stores: s.stores.map((st) => (st.id === storeId ? { ...st, isOpen: !st.isOpen } : st)) })),
@@ -192,37 +222,66 @@ export const useMediLinkStore = create<MediLinkState>()(
             { id: `aud-${Date.now()}`, actor: input.actor, role: 'PHARMACY', action: 'ADDED_MEDICINE', target: `${med.brand} (${med.salt})`, timestamp: new Date().toISOString() },
             ...s.auditLogs,
           ],
+          notifications: [
+            makeNotif({
+              title: 'New Medicine Published',
+              body: `${med.brand} (${med.salt}) is now live in Search & AI Salt-Match.`,
+              category: 'CATALOG',
+              link: `/medicine/${med.id}`,
+            }),
+            ...s.notifications,
+          ].slice(0, 30),
         }));
         return med;
       },
 
       updateInventoryItem: (storeId, medicineId, patch, actor = 'Pharmacy Desk') =>
-        set((s) => ({
-          medicines: patch.price !== undefined
-            ? s.medicines.map((m) => (m.id === medicineId ? { ...m, price: Math.max(1, patch.price!) } : m))
-            : s.medicines,
-          stores: s.stores.map((st) => {
-            if (st.id !== storeId) return st;
-            const exists = st.inventory.some((i) => i.medicineId === medicineId);
-            const inventory = exists
-              ? st.inventory.map((i) =>
-                  i.medicineId === medicineId
-                    ? {
-                        ...i,
-                        qty: patch.qty !== undefined ? Math.max(0, patch.qty) : i.qty,
-                        batchNo: patch.batchNo ?? i.batchNo,
-                        expiryDate: patch.expiryDate ?? i.expiryDate,
-                      }
-                    : i
-                )
-              : [{ medicineId, batchNo: patch.batchNo ?? 'BT-NEW', expiryDate: patch.expiryDate ?? '2028-06', qty: Math.max(0, patch.qty ?? 0), reorderLevel: 3 }, ...st.inventory];
-            return { ...st, inventory };
-          }),
-          auditLogs: [
-            { id: `aud-${Date.now()}`, actor, role: 'PHARMACY', action: 'UPDATED_STOCK', target: medicineId, timestamp: new Date().toISOString() },
-            ...s.auditLogs,
-          ],
-        })),
+        set((s) => {
+          const med = s.medicines.find((m) => m.id === medicineId);
+          const targetStore = s.stores.find((st) => st.id === storeId);
+          const prevInv = targetStore?.inventory.find((i) => i.medicineId === medicineId);
+          const nextQty = patch.qty !== undefined ? Math.max(0, patch.qty) : prevInv?.qty;
+          const reorder = prevInv?.reorderLevel ?? 3;
+          const lowTriggered = med && targetStore && patch.qty !== undefined && nextQty !== undefined && nextQty <= reorder;
+
+          return {
+            medicines: patch.price !== undefined
+              ? s.medicines.map((m) => (m.id === medicineId ? { ...m, price: Math.max(1, patch.price!) } : m))
+              : s.medicines,
+            stores: s.stores.map((st) => {
+              if (st.id !== storeId) return st;
+              const exists = st.inventory.some((i) => i.medicineId === medicineId);
+              const inventory = exists
+                ? st.inventory.map((i) =>
+                    i.medicineId === medicineId
+                      ? {
+                          ...i,
+                          qty: patch.qty !== undefined ? Math.max(0, patch.qty) : i.qty,
+                          batchNo: patch.batchNo ?? i.batchNo,
+                          expiryDate: patch.expiryDate ?? i.expiryDate,
+                        }
+                      : i
+                  )
+                : [{ medicineId, batchNo: patch.batchNo ?? 'BT-NEW', expiryDate: patch.expiryDate ?? '2028-06', qty: Math.max(0, patch.qty ?? 0), reorderLevel: 3 }, ...st.inventory];
+              return { ...st, inventory };
+            }),
+            auditLogs: [
+              { id: `aud-${Date.now()}`, actor, role: 'PHARMACY', action: 'UPDATED_STOCK', target: medicineId, timestamp: new Date().toISOString() },
+              ...s.auditLogs,
+            ],
+            notifications: lowTriggered
+              ? [
+                  makeNotif({
+                    title: 'Low-Stock Alert',
+                    body: `${med.brand} at ${targetStore.name} is at ${nextQty} unit(s).`,
+                    category: 'STOCK',
+                    link: '/pharmacy',
+                  }),
+                  ...s.notifications,
+                ].slice(0, 30)
+              : s.notifications,
+          };
+        }),
 
       deleteInventoryItem: (storeId, medicineId, actor = 'Pharmacy Desk') =>
         set((s) => ({
@@ -322,6 +381,8 @@ export const useMediLinkStore = create<MediLinkState>()(
         const otp = String(1000 + Math.floor(Math.random() * 8999));
         const hasCold = orderItems.some((i) => i.coldChain);
         const nowIso = new Date().toISOString();
+        const startTemp = hasCold ? 4.0 : 23.0;
+        const tStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
         const order: Order = {
           id: orderId, userId, storeId: store.id, items: orderItems,
@@ -330,7 +391,9 @@ export const useMediLinkStore = create<MediLinkState>()(
           deliveryAddress, deliverySpeed, status: 'ORDER_PLACED', otp,
           riderId: 'usr-rider', riderName: 'Vikram Singh', vehicleNo: 'MH-01-EM-4092', riderPhone: '+91 98204 11223',
           etaMin: deliverySpeed === 'EXPRESS' ? store.etaMin + 6 : store.etaMin + 24,
-          coldBoxTempC: hasCold ? 4.1 : 23.5, billNo, couponCode, createdAt: nowIso,
+          coldBoxTempC: startTemp,
+          tempHistory: [{ time: tStr, tempC: startTemp }],
+          billNo, couponCode, createdAt: nowIso,
           timeline: [{ stage: 'ORDER_PLACED', label: 'Order Placed', note: `Bill #${billNo} generated (${paymentMode})`, timestamp: nowIso }],
           statusHistory: [{ status: 'ORDER_PLACED', timestamp: nowIso, actor }],
         };
@@ -364,6 +427,15 @@ export const useMediLinkStore = create<MediLinkState>()(
             { id: `aud-${Date.now()}`, actor, role, action: 'PLACED_ORDER', target: `${orderId} (₹${total})`, timestamp: nowIso },
             ...prev.auditLogs,
           ],
+          notifications: [
+            makeNotif({
+              title: `New Order #${orderId}`,
+              body: `${orderItems[0]?.brand}${orderItems.length > 1 ? ` +${orderItems.length - 1} more` : ''} placed at ${store.name}.`,
+              category: 'ORDER',
+              link: `/delivery/${orderId}`,
+            }),
+            ...prev.notifications,
+          ].slice(0, 30),
         }));
         return order;
       },
@@ -375,6 +447,15 @@ export const useMediLinkStore = create<MediLinkState>()(
             { id: `aud-${Date.now()}`, actor, role: 'PHARMACY', action: 'VERIFIED_RX', target: orderId, timestamp: new Date().toISOString() },
             ...s.auditLogs,
           ],
+          notifications: [
+            makeNotif({
+              title: 'Prescription Verified',
+              body: `${actor} approved Rx for #${orderId}.`,
+              category: 'RX',
+              link: `/delivery/${orderId}`,
+            }),
+            ...s.notifications,
+          ].slice(0, 30),
         })),
 
       advanceOrder: (orderId, target, actor = 'Pharmacy Desk', role = 'PHARMACY') => {
@@ -398,14 +479,35 @@ export const useMediLinkStore = create<MediLinkState>()(
             { id: `aud-${Date.now()}`, actor, role, action: `ORDER_${meta.key}`, target: orderId, timestamp: ts },
             ...prev.auditLogs,
           ],
+          notifications: [
+            makeNotif({
+              title: `${meta.title} · #${orderId}`,
+              body: `${meta.desc} (${actor})`,
+              category: meta.key === 'DELIVERED' || meta.key === 'OUT_FOR_DELIVERY' || meta.key === 'RIDER_DISPATCHED' ? 'RIDER' : 'ORDER',
+              link: `/delivery/${orderId}`,
+            }),
+            ...prev.notifications,
+          ].slice(0, 30),
         }));
         return updated;
       },
 
       updateColdBoxTemp: (orderId, tempC) =>
-        set((prev) => ({
-          orders: prev.orders.map((x) => (x.id === orderId ? { ...x, coldBoxTempC: Number(tempC.toFixed(1)) } : x)),
-        })),
+        set((prev) => {
+          const val = Number(tempC.toFixed(1));
+          const tStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+          return {
+            orders: prev.orders.map((x) =>
+              x.id === orderId
+                ? {
+                    ...x,
+                    coldBoxTempC: val,
+                    tempHistory: [...(x.tempHistory ?? [{ time: tStr, tempC: x.coldBoxTempC }]).slice(-9), { time: tStr, tempC: val }],
+                  }
+                : x
+            ),
+          };
+        }),
 
       confirmOtpDelivery: (orderId, otp, actor = 'Vikram Singh') => {
         const o = get().orders.find((x) => x.id === orderId);
@@ -513,6 +615,24 @@ export const useMediLinkStore = create<MediLinkState>()(
 
       resetDemoData: () => set(seedSnapshot()),
     }),
-    { name: 'medilink-v4-5role-state', storage: createJSONStorage(() => safeStorage) }
+    {
+      name: 'medilink-v4-1-state',
+      storage: createJSONStorage(() => safeStorage),
+      partialize: (s) => ({
+        medicines: s.medicines,
+        stores: s.stores,
+        holds: s.holds,
+        orders: s.orders,
+        paybills: s.paybills,
+        indents: s.indents,
+        licenses: s.licenses,
+        auditLogs: s.auditLogs,
+        notifications: s.notifications,
+        sosMode: s.sosMode,
+        pincode: s.pincode,
+        creditUsed: s.creditUsed,
+        creditLimit: s.creditLimit,
+      }),
+    }
   )
 );
